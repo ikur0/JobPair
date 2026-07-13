@@ -1,0 +1,20 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * { @apply border-slate-200; }
+  html { scroll-behavior: smooth; }
+  body { @apply m-0 min-w-[320px] bg-sand-50 font-sans text-slate-900 antialiased; }
+  button, input, select { font: inherit; }
+  input[type='file'] { color: transparent; }
+  input[type='file']::file-selector-button { display: none; }
+  ::selection { @apply bg-forest-100 text-forest-950; }
+}
+
+@layer components {
+  .field-label { @apply mb-2 block text-sm font-semibold text-slate-800; }
+  .field-input { @apply h-12 w-full rounded-xl border bg-white px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-forest-600 focus:ring-4 focus:ring-forest-100; }
+  .field-error { @apply mt-1.5 text-xs font-medium text-red-600; }
+}
