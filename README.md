@@ -11,12 +11,19 @@ npm run dev
 
 Create a production bundle with `npm run build`. The generated files are written to `dist/`.
 
+## Backend and MSSQL
+
+The API is in `backend/`. Run `backend/sql/init.sql` in Microsoft SQL Server, copy `backend/.env.example` to `backend/.env`, and provide the database credentials. Then start both applications in separate terminals:
+
+```bash
+npm run dev
+npm run backend:dev
+```
+
 ## Languages
 
 - English
 - Filipino
 - Urdu (including right-to-left layout)
 
-## Submission
-
-The current submission flow is client-side and shows a generated application reference after validation. Connect the `submit` handler in `src/App.jsx` to your recruitment API or form service when the backend endpoint is available.
+Applications are sent to the backend as multipart form data. Applicant details and document metadata are stored in MSSQL, while uploaded files are stored privately under `backend/storage/applications/`.

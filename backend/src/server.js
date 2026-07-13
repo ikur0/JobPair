@@ -1,0 +1,124 @@
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { randomUUID } from 'node:crypto'
+import express from 'express'
+import cors from 'cors'
+import helmet from 'helmet'
+import rateLimit from 'express-rate-limit'
+import multer from 'multer'
+import { config } from './config.js'
+import { getPool, sql } from './database.js'
+import { applicationUpload } from './upload.js'
+import { validateApplication } from './validation.js'
+
+const app = express()
+
+app.disable('x-powered-by')
+app.use(helmet())
+app.use(cors({ origin: config.frontendOrigin, methods: ['GET', 'POST'] }))
+app.use(express.json({ limit: '100kb' }))
+
+app.get('/api/health', async (_req, res, next) => {
+  try {
+    const pool = await getPool()
+    await pool.request().query('SELECT 1 AS healthy')
+    res.json({ status: 'ok', database: 'connected' })
+  } catch (error) {
+    next(error)
+  }
+})
+
+const applicationLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+})
+
+app.post(
+  '/api/applications',
+  applicationLimiter,
+  (req, _res, next) => { req.applicationId = randomUUID(); next() },
+  applicationUpload,
+  async (req, res, next) => {
+    const uploadDirectory = path.join(config.uploadRoot, req.applicationId)
+    const { errors, data } = validateApplication(req.body, req.files)
+
+    if (Object.keys(errors).length) {
+      await fs.rm(uploadDirectory, { recursive: true, force: true })
+      return res.status(422).json({ message: 'Please correct the application fields.', errors })
+    }
+
+    const applicantId = req.applicationId
+    const reference = `JP-${new Date().getUTCFullYear()}-${applicantId.slice(0, 8).toUpperCase()}`
+    let transaction
+
+    try {
+      const pool = await getPool()
+      transaction = new sql.Transaction(pool)
+      await transaction.begin()
+
+      await new sql.Request(transaction)
+        .input('id', sql.UniqueIdentifier, applicantId)
+        .input('reference', sql.NVarChar(30), reference)
+        .input('area', sql.NVarChar(50), data.area)
+        .input('position', sql.NVarChar(200), data.role)
+        .input('fullName', sql.NVarChar(200), data.fullName)
+        .input('mobile', sql.NVarChar(30), data.mobile)
+        .input('email', sql.NVarChar(320), data.email)
+        .input('language', sql.NVarChar(10), data.language)
+        .query(`
+          INSERT INTO dbo.Applicants
+            (Id, ApplicationReference, OpportunityArea, Position, FullName, Mobile, Email, PreferredLanguage, ConsentGiven)
+          VALUES
+            (@id, @reference, @area, @position, @fullName, @mobile, @email, @language, 1)
+        `)
+
+      for (const [documentType, values] of Object.entries(req.files || {})) {
+        const file = values[0]
+        const relativePath = path.relative(config.uploadRoot, file.path).replaceAll('\\', '/')
+        await new sql.Request(transaction)
+          .input('id', sql.UniqueIdentifier, randomUUID())
+          .input('applicantId', sql.UniqueIdentifier, applicantId)
+          .input('documentType', sql.NVarChar(30), documentType)
+          .input('originalName', sql.NVarChar(260), path.basename(file.originalname))
+          .input('storedName', sql.NVarChar(260), file.filename)
+          .input('relativePath', sql.NVarChar(500), relativePath)
+          .input('mimeType', sql.NVarChar(100), file.mimetype)
+          .input('size', sql.BigInt, file.size)
+          .query(`
+            INSERT INTO dbo.ApplicantDocuments
+              (Id, ApplicantId, DocumentType, OriginalFileName, StoredFileName, RelativePath, MimeType, FileSizeBytes)
+            VALUES
+              (@id, @applicantId, @documentType, @originalName, @storedName, @relativePath, @mimeType, @size)
+          `)
+      }
+
+      await transaction.commit()
+      res.status(201).json({ message: 'Application received.', reference })
+    } catch (error) {
+      if (transaction) await transaction.rollback().catch(() => {})
+      await fs.rm(uploadDirectory, { recursive: true, force: true })
+      next(error)
+    }
+  },
+)
+
+app.use(async (error, req, res, _next) => {
+  console.error(error)
+  if (req.applicationId) {
+    await fs.rm(path.join(config.uploadRoot, req.applicationId), { recursive: true, force: true }).catch(() => {})
+  }
+  if (error instanceof multer.MulterError) {
+    const message = error.code === 'LIMIT_FILE_SIZE'
+      ? `Each file must be ${config.maxFileSize / 1024 / 1024} MB or smaller.`
+      : 'One or more uploaded files are invalid.'
+    return res.status(422).json({ message })
+  }
+  res.status(500).json({ message: 'The application could not be saved. Please try again.' })
+})
+
+await fs.mkdir(config.uploadRoot, { recursive: true })
+app.listen(config.port, () => {
+  console.log(`Job opportunities API listening on http://localhost:${config.port}`)
+})

@@ -6,6 +6,8 @@ import {
 } from 'lucide-react'
 import sederLogo from './assets/seder-logo.png'
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000'
+
 const roles = {
   engineering: ['Civil Engineering', 'Geological Engineering', 'Mechanical Engineering', 'Electrical Engineering', 'Communications Engineering', 'Electronics Engineering', 'Agricultural Engineering', 'HVAC Engineering', 'Engineering Supervision'],
   technical: ['Civil Works', 'Electrical', 'HVAC', 'Plumbing', 'Fire Alarm Systems', 'Elevators & Escalators', 'Water Treatment', 'Pumps', 'Generators', 'Chiller Plant', 'Air Conditioning Controls', 'Electronics', 'Networking', 'IT Support', 'Data Center', 'PABX & Telephone Systems', 'Audio Visual (AV) Systems', 'Landscaping', 'Irrigation', 'Agricultural Pest Control', 'Masonry', 'Carpentry', 'Painting', 'Steel Fixing', 'Waterproofing', 'Gypsum & Plastering', 'Upholstery', 'Hydraulic Systems', 'Carpet Installation', 'Printing', 'Kitchen Equipment', 'Machine Operation'],
@@ -33,7 +35,7 @@ const copy = {
     cv: 'Curriculum vitae (CV)', iqama: 'Iqama copy', licenses: 'Related licenses or certificates', required: 'Required', optional: 'Optional', upload: 'Choose a file or drag it here', uploadHint: 'PDF, JPG or PNG — up to 10 MB', replace: 'Replace file',
     consent: 'I confirm that the information provided is accurate and I consent to Seder Group processing my application.',
     privacy: 'Your information is securely handled and used only for recruitment.', errors: { area: 'Choose an opportunity area.', role: 'Select a position.', name: 'Enter your full name.', mobile: 'Enter a valid mobile number.', email: 'Enter a valid email address.', cv: 'Attach your CV.', iqama: 'Attach your Iqama copy.', consent: 'Please confirm before submitting.' },
-    successTitle: 'Application received', successBody: 'Thank you for applying. Our recruitment team will review your profile and contact you if there’s a match.', newApplication: 'Submit another application', ref: 'Application reference',
+    successTitle: 'Application received', successBody: 'Thank you for applying. Our recruitment team will review your profile and contact you if there’s a match.', newApplication: 'Submit another application', ref: 'Application reference', submitting: 'Saving application…', serverError: 'We could not save your application. Please check your connection and try again.',
   },
   tl: {
     lang: 'Filipino', dir: 'ltr', eyebrow: 'Buuin ang susunod', title: 'Dito nagsisimula ang iyong susunod na oportunidad.',
@@ -46,7 +48,7 @@ const copy = {
     cv: 'Curriculum vitae (CV)', iqama: 'Kopya ng Iqama', licenses: 'Kaugnay na lisensya o sertipiko', required: 'Kailangan', optional: 'Opsyonal', upload: 'Pumili o i-drag ang file dito', uploadHint: 'PDF, JPG o PNG — hanggang 10 MB', replace: 'Palitan ang file',
     consent: 'Kinukumpirma kong tama ang impormasyon at pumapayag akong iproseso ng Seder Group ang aking aplikasyon.', privacy: 'Ligtas ang iyong impormasyon at gagamitin lamang sa recruitment.',
     errors: { area: 'Pumili ng larangan.', role: 'Pumili ng posisyon.', name: 'Ilagay ang buong pangalan.', mobile: 'Ilagay ang wastong mobile number.', email: 'Ilagay ang wastong email.', cv: 'Ilakip ang iyong CV.', iqama: 'Ilakip ang kopya ng Iqama.', consent: 'Mangyaring kumpirmahin bago ipasa.' },
-    successTitle: 'Natanggap ang aplikasyon', successBody: 'Salamat sa pag-apply. Susuriin ng recruitment team ang iyong profile at kokontakin ka kung may tugma.', newApplication: 'Magsumite ng panibagong aplikasyon', ref: 'Reference ng aplikasyon',
+    successTitle: 'Natanggap ang aplikasyon', successBody: 'Salamat sa pag-apply. Susuriin ng recruitment team ang iyong profile at kokontakin ka kung may tugma.', newApplication: 'Magsumite ng panibagong aplikasyon', ref: 'Reference ng aplikasyon', submitting: 'Sine-save ang aplikasyon…', serverError: 'Hindi ma-save ang iyong aplikasyon. Suriin ang koneksyon at subukang muli.',
   },
   ur: {
     lang: 'اردو', dir: 'rtl', eyebrow: 'اپنا مستقبل بنائیں', title: 'آپ کا اگلا موقع یہاں سے شروع ہوتا ہے۔',
@@ -59,7 +61,7 @@ const copy = {
     cv: 'سی وی (CV)', iqama: 'اقامہ کی نقل', licenses: 'متعلقہ لائسنس یا سرٹیفکیٹ', required: 'ضروری', optional: 'اختیاری', upload: 'فائل منتخب کریں یا یہاں ڈریگ کریں', uploadHint: 'PDF، JPG یا PNG — زیادہ سے زیادہ 10 MB', replace: 'فائل تبدیل کریں',
     consent: 'میں تصدیق کرتا ہوں کہ فراہم کردہ معلومات درست ہیں اور Seder Group کو اپنی درخواست پر کارروائی کی اجازت دیتا ہوں۔', privacy: 'آپ کی معلومات محفوظ ہیں اور صرف بھرتی کے لیے استعمال ہوں گی۔',
     errors: { area: 'موقع کا شعبہ منتخب کریں۔', role: 'عہدہ منتخب کریں۔', name: 'اپنا پورا نام درج کریں۔', mobile: 'درست موبائل نمبر درج کریں۔', email: 'درست ای میل درج کریں۔', cv: 'اپنا سی وی منسلک کریں۔', iqama: 'اقامہ کی نقل منسلک کریں۔', consent: 'جمع کرنے سے پہلے تصدیق کریں۔' },
-    successTitle: 'درخواست موصول ہوگئی', successBody: 'درخواست دینے کا شکریہ۔ ہماری بھرتی ٹیم آپ کے پروفائل کا جائزہ لے گی اور موزوں ہونے پر رابطہ کرے گی۔', newApplication: 'ایک اور درخواست جمع کریں', ref: 'درخواست کا حوالہ',
+    successTitle: 'درخواست موصول ہوگئی', successBody: 'درخواست دینے کا شکریہ۔ ہماری بھرتی ٹیم آپ کے پروفائل کا جائزہ لے گی اور موزوں ہونے پر رابطہ کرے گی۔', newApplication: 'ایک اور درخواست جمع کریں', ref: 'درخواست کا حوالہ', submitting: 'درخواست محفوظ ہو رہی ہے…', serverError: 'درخواست محفوظ نہیں ہو سکی۔ اپنا کنکشن چیک کر کے دوبارہ کوشش کریں۔',
   },
 }
 
@@ -126,9 +128,11 @@ export default function App() {
   const [errors, setErrors] = useState({})
   const [submitted, setSubmitted] = useState(false)
   const [reference, setReference] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
   const t = copy[lang]
   const rtl = t.dir === 'rtl'
-  const update = (key, value) => { setForm((f) => ({ ...f, [key]: value })); setErrors((e) => ({ ...e, [key]: '' })) }
+  const update = (key, value) => { setForm((f) => ({ ...f, [key]: value })); setErrors((e) => ({ ...e, [key]: '' })); setSubmitError('') }
   const availableRoles = useMemo(() => roles[form.area] || [], [form.area])
   const displayRole = (role, index) => lang === 'ur' ? urduRoles[form.area]?.[index] || role : role
   const selectedRoleIndex = availableRoles.indexOf(form.role)
@@ -146,7 +150,7 @@ export default function App() {
     setErrors(next)
     if (!Object.keys(next).length) { setStep(2); window.scrollTo({ top: 0, behavior: 'smooth' }) }
   }
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault()
     const next = {}
     if (form.name.trim().length < 3) next.name = t.errors.name
@@ -156,9 +160,34 @@ export default function App() {
     if (!form.iqama) next.iqama = t.errors.iqama
     if (!form.consent) next.consent = t.errors.consent
     setErrors(next)
-    if (!Object.keys(next).length) {
-      setReference(`JP-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`)
-      setSubmitted(true); window.scrollTo({ top: 0, behavior: 'smooth' })
+    if (Object.keys(next).length) return
+
+    const payload = new FormData()
+    payload.append('area', form.area)
+    payload.append('role', form.role)
+    payload.append('name', form.name.trim())
+    payload.append('mobile', form.mobile.trim())
+    payload.append('email', form.email.trim())
+    payload.append('language', lang)
+    payload.append('consent', String(form.consent))
+    payload.append('cv', form.cv)
+    payload.append('iqama', form.iqama)
+    if (form.licenses) payload.append('licenses', form.licenses)
+
+    setIsSubmitting(true)
+    setSubmitError('')
+    try {
+      const response = await fetch(`${API_URL}/api/applications`, { method: 'POST', body: payload })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(result.message || 'Application request failed')
+      setReference(result.reference)
+      setSubmitted(true)
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    } catch (error) {
+      console.error(error)
+      setSubmitError(t.serverError)
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -229,7 +258,8 @@ export default function App() {
               <div className="sm:col-span-2"><FileField label={`${t.licenses} · ${t.optional}`} value={form.licenses} onChange={(v) => update('licenses', v)} error={errors.licenses} t={t} /></div>
             </div>
             <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-xl bg-slate-50 p-4"><input type="checkbox" checked={form.consent} onChange={(e) => update('consent', e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-forest-700" /><span className="text-xs leading-5 text-slate-600">{t.consent}{errors.consent && <span className="mt-1 block font-medium text-red-600">{errors.consent}</span>}</span></label>
-            <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row"><button type="button" onClick={() => { setStep(1); setErrors({}) }} className="flex h-12 items-center justify-center gap-2 rounded-xl border bg-white px-5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 sm:w-36">{rtl ? <ArrowRight size={17} /> : <ArrowLeft size={17} />}{t.back}</button><button type="submit" className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-forest-800 px-5 text-sm font-bold text-white transition hover:bg-forest-900 focus:outline-none focus:ring-4 focus:ring-forest-100"><Paperclip size={16} />{t.submit}</button></div>
+            {submitError && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{submitError}</p>}
+            <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row"><button type="button" disabled={isSubmitting} onClick={() => { setStep(1); setErrors({}) }} className="flex h-12 items-center justify-center gap-2 rounded-xl border bg-white px-5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-36">{rtl ? <ArrowRight size={17} /> : <ArrowLeft size={17} />}{t.back}</button><button type="submit" disabled={isSubmitting} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-forest-800 px-5 text-sm font-bold text-white transition hover:bg-forest-900 focus:outline-none focus:ring-4 focus:ring-forest-100 disabled:cursor-wait disabled:opacity-70"><Paperclip size={16} />{isSubmitting ? t.submitting : t.submit}</button></div>
           </div>}
         </form>}
       </section>
