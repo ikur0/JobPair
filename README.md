@@ -1,4 +1,4 @@
-# JobPair careers application
+# Seder Group job opportunities application
 
 A responsive, multilingual React application form built from the opportunity and applicant fields in the provided Excel workbooks.
 
