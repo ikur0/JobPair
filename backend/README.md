@@ -9,6 +9,16 @@ Express API for storing application details in Microsoft SQL Server and uploaded
 3. Install dependencies with `npm install`.
 4. Start the API with `npm run dev`.
 
+To email applicants after a successful submission, set the SMTP variables in `.env` and
+change `MAIL_ENABLED` to `true`. Port 587 normally uses `SMTP_SECURE=false`; port 465
+normally uses `SMTP_SECURE=true`. A mail delivery failure is logged without failing an
+application that has already been saved.
+
+Set `WORKIOM_WEBHOOK_URL` to a Workiom incoming-webhook URL to send each saved
+application to a Workiom automation. The payload contains flat application properties
+that can be mapped directly after testing the trigger in Workiom. Webhook failures are
+logged without failing an application that has already been saved.
+
 The API listens on `http://localhost:4000` by default.
 
 ## Endpoints

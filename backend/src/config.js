@@ -15,11 +15,26 @@ function required(name) {
   return value
 }
 
+const mailEnabled = boolean(process.env.MAIL_ENABLED, Boolean(process.env.SMTP_HOST))
+
 export const config = {
   port: Number(process.env.PORT || 4000),
   frontendOrigin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173',
   uploadRoot: path.resolve(backendRoot, process.env.UPLOAD_ROOT || './storage/applications'),
   maxFileSize: Number(process.env.MAX_FILE_SIZE_MB || 10) * 1024 * 1024,
+  mail: {
+    enabled: mailEnabled,
+    host: mailEnabled ? required('SMTP_HOST') : '',
+    port: Number(process.env.SMTP_PORT || 587),
+    secure: boolean(process.env.SMTP_SECURE, false),
+    user: mailEnabled ? required('SMTP_USER') : '',
+    password: mailEnabled ? required('SMTP_PASSWORD') : '',
+    from: mailEnabled ? required('MAIL_FROM') : '',
+  },
+  workiom: {
+    webhookUrl: process.env.WORKIOM_WEBHOOK_URL || '',
+    timeoutMs: Number(process.env.WORKIOM_TIMEOUT_MS || 10000),
+  },
   database: {
     server: required('DB_SERVER'),
     port: Number(process.env.DB_PORT || 1433),

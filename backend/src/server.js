@@ -10,6 +10,8 @@ import { config } from './config.js'
 import { getPool, sql } from './database.js'
 import { applicationUpload } from './upload.js'
 import { validateApplication } from './validation.js'
+import { sendApplicationConfirmation } from './mailer.js'
+import { sendApplicationToWorkiom } from './workiom.js'
 
 const app = express()
 
@@ -95,6 +97,15 @@ app.post(
       }
 
       await transaction.commit()
+      const completedApplication = { ...data, reference, submittedAt: new Date().toISOString() }
+      await Promise.all([
+        sendApplicationConfirmation(completedApplication).catch((error) => {
+          console.error(`Confirmation email failed for application ${reference}:`, error)
+        }),
+        sendApplicationToWorkiom(completedApplication).catch((error) => {
+          console.error(`Workiom webhook failed for application ${reference}:`, error)
+        }),
+      ])
       res.status(201).json({ message: 'Application received.', reference })
     } catch (error) {
       if (transaction) await transaction.rollback().catch(() => {})

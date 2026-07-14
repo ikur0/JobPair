@@ -14,6 +14,7 @@
     "express-rate-limit": "latest",
     "helmet": "latest",
     "mssql": "latest",
-    "multer": "latest"
+    "multer": "latest",
+    "nodemailer": "^9.0.3"
   }
 }
