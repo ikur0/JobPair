@@ -18,3 +18,42 @@
   .field-input { @apply h-12 w-full rounded-xl border bg-white px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-forest-600 focus:ring-4 focus:ring-forest-100; }
   .field-error { @apply mt-1.5 text-xs font-medium text-red-600; }
 }
+
+@keyframes fade-down {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes error-shake {
+  0%, 100% { transform: translateX(0); }
+  35% { transform: translateX(3px); }
+  70% { transform: translateX(-3px); }
+}
+
+.motion-header { animation: fade-down 450ms ease-out both; }
+.motion-intro { animation: fade-up 550ms 80ms ease-out both; }
+.motion-card { animation: fade-up 550ms 170ms ease-out both; }
+.motion-step { animation: fade-up 320ms ease-out both; }
+.motion-success { animation: pop-in 420ms ease-out both; }
+.field-error { animation: error-shake 240ms ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-header,
+  .motion-intro,
+  .motion-card,
+  .motion-step,
+  .motion-success,
+  .field-error {
+    animation: none;
+  }
+}

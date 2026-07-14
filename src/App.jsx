@@ -255,13 +255,13 @@ export default function App() {
         </div>
       </div>
     </div>}
-    <header className="border-b border-slate-200/80 bg-sand-50/90 backdrop-blur-xl">
+    <header className="motion-header border-b border-slate-200/80 bg-sand-50/90 backdrop-blur-xl">
       <div className="mx-auto flex h-20 max-w-6xl items-center justify-between px-5 sm:px-8"><Brand /><LanguageMenu lang={lang} setLang={setLang} /></div>
     </header>
 
     <main className="mx-auto grid w-full max-w-6xl flex-1 items-start gap-10 px-5 py-8 sm:px-8 sm:py-10 lg:grid-cols-[0.82fr_1.18fr] lg:gap-16 lg:py-12">
-      <section className="lg:sticky lg:top-10 lg:self-start">
-        <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-forest-100 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.13em] text-forest-800"><span className="h-1.5 w-1.5 rounded-full bg-forest-600" />{t.eyebrow}</div>
+      <section className="motion-intro lg:sticky lg:top-10 lg:self-start">
+        <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-forest-100 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.13em] text-forest-800"><span className="relative flex h-2 w-2" aria-hidden="true"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-forest-500 opacity-60 motion-reduce:animate-none" /><span className="relative inline-flex h-2 w-2 rounded-full bg-forest-700" /></span>{t.eyebrow}</div>
         <h1 className="max-w-xl text-4xl font-bold leading-[1.08] tracking-[-0.045em] text-forest-950 sm:text-5xl lg:text-[3.5rem]">{t.title}</h1>
         <p className="mt-5 max-w-lg text-base leading-7 text-slate-600 sm:text-lg">{t.intro}</p>
         <div className="mt-7 max-w-lg overflow-hidden rounded-2xl border border-forest-100 bg-white shadow-sm">
@@ -281,8 +281,8 @@ export default function App() {
         <div className="mt-9 hidden items-center gap-3 text-sm text-slate-500 lg:flex"><span className="grid h-9 w-9 place-items-center rounded-full border bg-white text-forest-700"><ShieldCheck size={18} /></span>{t.privacy}</div>
       </section>
 
-      <section className="self-start rounded-3xl border border-white/80 bg-white/95 p-5 shadow-soft sm:p-8 lg:p-9">
-        {submitted ? <div className="flex min-h-[470px] flex-col items-center justify-center py-12 text-center">
+      <section className="motion-card self-start rounded-3xl border border-white/80 bg-white/95 p-5 shadow-soft sm:p-8 lg:p-9">
+        {submitted ? <div className="motion-success flex min-h-[470px] flex-col items-center justify-center py-12 text-center">
           <span className="grid h-20 w-20 place-items-center rounded-full bg-forest-100 text-forest-700"><CircleCheck size={40} strokeWidth={1.8} /></span>
           <h2 className="mt-7 text-3xl font-bold tracking-[-0.035em] text-forest-950">{t.successTitle}</h2>
           <p className="mt-3 max-w-md leading-7 text-slate-600">{t.successBody}</p>
@@ -290,7 +290,7 @@ export default function App() {
           <button type="button" onClick={() => { setForm(emptyForm); setStep(1); setSubmitted(false); setErrors({}) }} className="mt-8 text-sm font-semibold text-forest-700 underline decoration-forest-200 underline-offset-4 hover:text-forest-900">{t.newApplication}</button>
         </div> : <form onSubmit={submit} noValidate>
           <Progress step={step} t={t} />
-          {step === 1 ? <div>
+          {step === 1 ? <div className="motion-step">
             <h2 className="text-2xl font-bold tracking-[-0.025em] text-slate-900">{t.chooseArea}</h2><p className="mt-2 text-sm leading-6 text-slate-500">{t.chooseAreaHint}</p>
             <div className="mt-6 grid gap-3">
               {categories.map(({ id, icon: Icon, desc }, index) => {
@@ -310,7 +310,7 @@ export default function App() {
               <div className="rounded-2xl bg-forest-50 p-4"><div className="flex items-center gap-2 text-sm font-bold text-forest-900"><BriefcaseBusiness size={17} />{t.bring}</div><ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs leading-5 text-slate-600">{t.bringItems.map((item) => <li key={item} className="flex gap-2"><Check size={14} className="mt-0.5 shrink-0 text-forest-600" />{item}</li>)}</ul></div>
             </div>
             <button type="button" onClick={validateStep} className="mt-7 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-forest-800 px-5 text-sm font-bold text-white shadow-sm transition hover:bg-forest-900 focus:outline-none focus:ring-4 focus:ring-forest-100">{t.continue}{rtl ? <ArrowLeft size={17} /> : <ArrowRight size={17} />}</button>
-          </div> : <div>
+          </div> : <div className="motion-step">
             <div className="mb-7 flex items-start justify-between gap-4"><div><h2 className="text-2xl font-bold tracking-[-0.025em] text-slate-900">{t.step2}</h2><p className="mt-1 text-sm text-slate-500">{t[form.area]} · {selectedRoleLabel}</p></div><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-forest-50 text-forest-700"><UserRound size={19} /></span></div>
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label={t.name} required error={errors.name}><input className="field-input" value={form.name} onChange={(e) => update('name', sanitizeFullName(e.target.value))} placeholder={t.namePh} autoComplete="name" maxLength={200} /></Field>
@@ -327,6 +327,6 @@ export default function App() {
         </form>}
       </section>
     </main>
-    <footer className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 border-t px-5 py-7 text-xs text-slate-400 sm:flex-row sm:px-8"><span>© {new Date().getFullYear()} Seder Group. All rights reserved.</span><span className="flex items-center gap-1.5"><ShieldCheck size={14} />{t.privacy}</span></footer>
+    <footer className="mx-auto flex max-w-6xl items-center border-t px-5 py-7 text-xs text-slate-400 sm:px-8"><span>© {new Date().getFullYear()} Seder Group. All rights reserved.</span></footer>
   </div>
 }
