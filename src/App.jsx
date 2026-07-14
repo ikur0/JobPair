@@ -107,19 +107,22 @@ function Field({ label, required, error, children }) {
   return <div><label className="field-label">{label}{required && <span className="ms-1 text-forest-600">*</span>}</label>{children}{error && <p className="field-error">{error}</p>}</div>
 }
 
-function FileField({ label, value, onChange, required, error, t, accept = '.pdf,.jpg,.jpeg,.png' }) {
+function FileField({ label, value, onChange, required, error, t, accept = '.pdf,.jpg,.jpeg,.png', multiple = false }) {
   const id = label.replace(/\W/g, '')
+  const files = multiple ? value : value ? [value] : []
+  const hasFiles = files.length > 0
+  const fileNames = files.map((file) => file.name).join(', ')
   return <Field label={label} required={required} error={error}>
-    <label htmlFor={id} className={`group flex min-h-28 cursor-pointer items-center gap-4 rounded-xl border border-dashed bg-white p-4 transition hover:border-forest-500 hover:bg-forest-50/40 ${error ? 'border-red-300' : value ? 'border-forest-300 bg-forest-50/40' : ''}`}>
-      <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${value ? 'bg-forest-100 text-forest-700' : 'bg-slate-100 text-slate-500 group-hover:bg-forest-100 group-hover:text-forest-700'}`}>{value ? <FileCheck2 size={21} /> : <UploadCloud size={21} />}</span>
-      <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-slate-800">{value ? value.name : t.upload}</span><span className="mt-1 block text-xs text-slate-500">{value ? t.replace : t.uploadHint}</span></span>
-      {value && <button type="button" title="Remove file" onClick={(e) => { e.preventDefault(); onChange(null) }} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-white hover:text-red-500"><X size={16} /></button>}
-      <input id={id} type="file" accept={accept} className="sr-only" onChange={(e) => onChange(e.target.files?.[0] || null)} />
+    <label htmlFor={id} className={`group flex min-h-28 cursor-pointer items-center gap-4 rounded-xl border border-dashed bg-white p-4 transition hover:border-forest-500 hover:bg-forest-50/40 ${error ? 'border-red-300' : hasFiles ? 'border-forest-300 bg-forest-50/40' : ''}`}>
+      <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${hasFiles ? 'bg-forest-100 text-forest-700' : 'bg-slate-100 text-slate-500 group-hover:bg-forest-100 group-hover:text-forest-700'}`}>{hasFiles ? <FileCheck2 size={21} /> : <UploadCloud size={21} />}</span>
+      <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-slate-800">{hasFiles ? fileNames : t.upload}</span><span className="mt-1 block text-xs text-slate-500">{hasFiles ? t.replace : t.uploadHint}</span></span>
+      {hasFiles && <button type="button" title="Remove file" onClick={(e) => { e.preventDefault(); onChange(multiple ? [] : null) }} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-white hover:text-red-500"><X size={16} /></button>}
+      <input id={id} type="file" accept={accept} multiple={multiple} className="sr-only" onChange={(e) => { onChange(multiple ? Array.from(e.target.files || []) : e.target.files?.[0] || null); e.target.value = '' }} />
     </label>
   </Field>
 }
 
-const emptyForm = { area: '', role: '', name: '', mobile: '', email: '', cv: null, iqama: null, licenses: null, consent: false }
+const emptyForm = { area: '', role: '', name: '', mobile: '', email: '', cv: null, iqama: null, licenses: [], consent: false }
 
 export default function App() {
   const [lang, setLang] = useState('en')
@@ -172,7 +175,7 @@ export default function App() {
     payload.append('consent', String(form.consent))
     payload.append('cv', form.cv)
     payload.append('iqama', form.iqama)
-    if (form.licenses) payload.append('licenses', form.licenses)
+    form.licenses.forEach((file) => payload.append('licenses', file))
 
     setIsSubmitting(true)
     setSubmitError('')
@@ -255,7 +258,7 @@ export default function App() {
               <div className="sm:col-span-2"><Field label={t.email} required error={errors.email}><div className="relative"><Mail size={17} className="absolute start-4 top-1/2 -translate-y-1/2 text-slate-400" /><input className="field-input ps-11" dir="ltr" value={form.email} onChange={(e) => update('email', e.target.value)} placeholder={t.emailPh} inputMode="email" autoComplete="email" /></div></Field></div>
               <FileField label={t.cv} value={form.cv} onChange={(v) => update('cv', v)} required error={errors.cv} t={t} accept=".pdf,.doc,.docx" />
               <FileField label={t.iqama} value={form.iqama} onChange={(v) => update('iqama', v)} required error={errors.iqama} t={t} />
-              <div className="sm:col-span-2"><FileField label={`${t.licenses} · ${t.optional}`} value={form.licenses} onChange={(v) => update('licenses', v)} error={errors.licenses} t={t} /></div>
+              <div className="sm:col-span-2"><FileField label={`${t.licenses} · ${t.optional}`} value={form.licenses} onChange={(v) => update('licenses', v)} error={errors.licenses} t={t} multiple /></div>
             </div>
             <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-xl bg-slate-50 p-4"><input type="checkbox" checked={form.consent} onChange={(e) => update('consent', e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-forest-700" /><span className="text-xs leading-5 text-slate-600">{t.consent}{errors.consent && <span className="mt-1 block font-medium text-red-600">{errors.consent}</span>}</span></label>
             {submitError && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{submitError}</p>}

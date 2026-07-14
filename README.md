@@ -27,3 +27,8 @@ npm run backend:dev
 - Urdu (including right-to-left layout)
 
 Applications are sent to the backend as multipart form data. Applicant details and document metadata are stored in MSSQL, while uploaded files are stored privately under `backend/storage/applications/`.
+
+The production frontend uses `https://api.sedertravel.sa` as its backend base URL, so
+applications are submitted to `https://api.sedertravel.sa/api/applications`. On the API
+server, CV, Iqama, and optional license/certificate files are saved under the configured
+`UPLOAD_ROOT`; they are not exposed as public files.

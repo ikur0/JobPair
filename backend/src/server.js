@@ -12,6 +12,7 @@ import { applicationUpload } from './upload.js'
 import { validateApplication } from './validation.js'
 import { sendApplicationConfirmation } from './mailer.js'
 import { sendApplicationToWorkiom } from './workiom.js'
+import { createDocumentUrls, hasValidDocumentSignature } from './documentUrls.js'
 
 const app = express()
 
@@ -19,6 +20,25 @@ app.disable('x-powered-by')
 app.use(helmet())
 app.use(cors({ origin: config.frontendOrigin, methods: ['GET', 'POST'] }))
 app.use(express.json({ limit: '100kb' }))
+
+app.get('/api/documents/:applicationId/:filename', async (req, res, next) => {
+  const { applicationId, filename } = req.params
+  const isValidId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(applicationId)
+  const isValidFilename = /^[0-9a-f-]{36}\.(pdf|doc|docx|jpe?g|png)$/i.test(filename)
+
+  if (!isValidId || !isValidFilename || !hasValidDocumentSignature(applicationId, filename, req.query.signature)) {
+    return res.status(403).json({ message: 'Invalid document URL.' })
+  }
+
+  const filePath = path.join(config.uploadRoot, applicationId, filename)
+  try {
+    await fs.access(filePath)
+    return res.download(filePath, filename)
+  } catch (error) {
+    if (error.code === 'ENOENT') return res.status(404).json({ message: 'Document not found.' })
+    return next(error)
+  }
+})
 
 app.get('/api/health', async (_req, res, next) => {
   try {
@@ -77,27 +97,34 @@ app.post(
         `)
 
       for (const [documentType, values] of Object.entries(req.files || {})) {
-        const file = values[0]
-        const relativePath = path.relative(config.uploadRoot, file.path).replaceAll('\\', '/')
-        await new sql.Request(transaction)
-          .input('id', sql.UniqueIdentifier, randomUUID())
-          .input('applicantId', sql.UniqueIdentifier, applicantId)
-          .input('documentType', sql.NVarChar(30), documentType)
-          .input('originalName', sql.NVarChar(260), path.basename(file.originalname))
-          .input('storedName', sql.NVarChar(260), file.filename)
-          .input('relativePath', sql.NVarChar(500), relativePath)
-          .input('mimeType', sql.NVarChar(100), file.mimetype)
-          .input('size', sql.BigInt, file.size)
-          .query(`
-            INSERT INTO dbo.ApplicantDocuments
-              (Id, ApplicantId, DocumentType, OriginalFileName, StoredFileName, RelativePath, MimeType, FileSizeBytes)
-            VALUES
-              (@id, @applicantId, @documentType, @originalName, @storedName, @relativePath, @mimeType, @size)
-          `)
+        for (const file of values) {
+          const relativePath = path.relative(config.uploadRoot, file.path).replaceAll('\\', '/')
+          await new sql.Request(transaction)
+            .input('id', sql.UniqueIdentifier, randomUUID())
+            .input('applicantId', sql.UniqueIdentifier, applicantId)
+            .input('documentType', sql.NVarChar(30), documentType)
+            .input('originalName', sql.NVarChar(260), path.basename(file.originalname))
+            .input('storedName', sql.NVarChar(260), file.filename)
+            .input('relativePath', sql.NVarChar(500), relativePath)
+            .input('mimeType', sql.NVarChar(100), file.mimetype)
+            .input('size', sql.BigInt, file.size)
+            .query(`
+              INSERT INTO dbo.ApplicantDocuments
+                (Id, ApplicantId, DocumentType, OriginalFileName, StoredFileName, RelativePath, MimeType, FileSizeBytes)
+              VALUES
+                (@id, @applicantId, @documentType, @originalName, @storedName, @relativePath, @mimeType, @size)
+            `)
+        }
       }
 
+      const documents = createDocumentUrls(applicantId, req.files)
       await transaction.commit()
-      const completedApplication = { ...data, reference, submittedAt: new Date().toISOString() }
+      const completedApplication = {
+        ...data,
+        reference,
+        submittedAt: new Date().toISOString(),
+        documents,
+      }
       await Promise.all([
         sendApplicationConfirmation(completedApplication).catch((error) => {
           console.error(`Confirmation email failed for application ${reference}:`, error)

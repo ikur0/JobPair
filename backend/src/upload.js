@@ -30,7 +30,7 @@ const storage = multer.diskStorage({
 
 export const applicationUpload = multer({
   storage,
-  limits: { fileSize: config.maxFileSize, files: 3, fields: 12 },
+  limits: { fileSize: config.maxFileSize, files: config.maxLicenseFiles + 2, fields: 12 },
   fileFilter(_req, file, callback) {
     const allowed = allowedTypes[file.fieldname]
     if (!allowed || !allowed.has(file.mimetype)) {
@@ -41,5 +41,5 @@ export const applicationUpload = multer({
 }).fields([
   { name: 'cv', maxCount: 1 },
   { name: 'iqama', maxCount: 1 },
-  { name: 'licenses', maxCount: 1 },
+  { name: 'licenses', maxCount: config.maxLicenseFiles },
 ])

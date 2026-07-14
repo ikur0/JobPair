@@ -22,6 +22,7 @@ export const config = {
   frontendOrigin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173',
   uploadRoot: path.resolve(backendRoot, process.env.UPLOAD_ROOT || './storage/applications'),
   maxFileSize: Number(process.env.MAX_FILE_SIZE_MB || 10) * 1024 * 1024,
+  maxLicenseFiles: Number(process.env.MAX_LICENSE_FILES || 10),
   mail: {
     enabled: mailEnabled,
     host: mailEnabled ? required('SMTP_HOST') : '',
@@ -34,6 +35,10 @@ export const config = {
   workiom: {
     webhookUrl: process.env.WORKIOM_WEBHOOK_URL || '',
     timeoutMs: Number(process.env.WORKIOM_TIMEOUT_MS || 10000),
+  },
+  documents: {
+    publicApiUrl: (process.env.PUBLIC_API_URL || '').replace(/\/$/, ''),
+    signingSecret: process.env.DOCUMENT_URL_SECRET || '',
   },
   database: {
     server: required('DB_SERVER'),

@@ -19,6 +19,12 @@ application to a Workiom automation. The payload contains flat application prope
 that can be mapped directly after testing the trigger in Workiom. Webhook failures are
 logged without failing an application that has already been saved.
 
+Workiom receives signed `cvUrl`, `iqamaUrl`, and zero-based `licensesUrl0`,
+`licensesUrl1`, `licensesUrl2`, etc. properties. Configure
+`PUBLIC_API_URL` and a private, randomly generated `DOCUMENT_URL_SECRET`. These bearer
+URLs allow Workiom to download a specific document without exposing the upload folder
+as a public static directory. Rotating the secret invalidates previously generated URLs.
+
 The API listens on `http://localhost:4000` by default.
 
 ## Endpoints
