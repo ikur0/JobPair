@@ -38,4 +38,7 @@ it `false` when the Node process is directly exposed without a proxy.
 - `GET /api/health` checks API and database connectivity.
 - `POST /api/applications` accepts multipart form data with applicant fields and `cv`, `iqama`, and optional `licenses` files.
 
+CV uploads accept PDF, Word, JPEG, PNG, WebP, HEIC, and HEIF files so applicants can
+submit a document or a photo from a mobile device.
+
 Uploaded documents are stored under `storage/applications/<applicant-id>/`. Only generated filenames are used on disk; original names and other metadata are kept in `dbo.ApplicantDocuments`. The storage folder is intentionally not exposed as a public static directory.

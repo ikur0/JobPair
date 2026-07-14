@@ -7,6 +7,17 @@ import {
 import sederLogo from './assets/seder-logo.png'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000'
+const fullNamePattern = /^[\p{L}\p{M}]+(?:[ '\u2019-][\p{L}\p{M}]+)*$/u
+const saudiMobilePattern = /^05\d{8}$/
+
+function sanitizeFullName(value) {
+  return value.replace(/[^\p{L}\p{M}\s'’-]/gu, '').replace(/\s+/g, ' ')
+}
+
+function sanitizeSaudiMobile(value) {
+  const digits = value.replace(/\D/g, '')
+  return digits.startsWith('05') ? digits.slice(0, 10) : '05'
+}
 
 const roles = {
   engineering: ['Civil Engineering', 'Geological Engineering', 'Mechanical Engineering', 'Electrical Engineering', 'Communications Engineering', 'Electronics Engineering', 'Agricultural Engineering', 'HVAC Engineering', 'Engineering Supervision'],
@@ -71,6 +82,24 @@ const venueNotices = {
   ur: { date: 'تاریخ کا اعلان جلد کیا جائے گا', time: 'وقت کا اعلان جلد کیا جائے گا', title: 'جلد اعلان کیا جائے گا', status: 'مقام کی تفصیلات جلد دستیاب ہوں گی' },
 }
 
+const nameValidationMessages = {
+  en: 'Use letters only for the full name.',
+  tl: 'Mga letra lamang ang maaaring gamitin sa buong pangalan.',
+  ur: 'پورے نام میں صرف حروف استعمال کریں۔',
+}
+
+const mobileValidationMessages = {
+  en: 'Enter a Saudi mobile number in the format 05XXXXXXXX.',
+  tl: 'Maglagay ng Saudi mobile number sa format na 05XXXXXXXX.',
+  ur: 'سعودی موبائل نمبر 05XXXXXXXX کی شکل میں درج کریں۔',
+}
+
+const driverLicenseRequirements = {
+  en: 'A valid Saudi driving license is required for driver positions.',
+  tl: 'Kailangan ang balidong Saudi driving license para sa posisyon ng driver.',
+  ur: 'ڈرائیور کے عہدے کے لیے درست سعودی ڈرائیونگ لائسنس ضروری ہے۔',
+}
+
 const categories = [
   { id: 'engineering', icon: HardHat, desc: 'engineeringDesc' },
   { id: 'technical', icon: Wrench, desc: 'technicalDesc' },
@@ -128,7 +157,7 @@ function FileField({ label, value, onChange, required, error, t, accept = '.pdf,
   </Field>
 }
 
-const emptyForm = { area: '', role: '', name: '', mobile: '', email: '', cv: null, iqama: null, licenses: [], consent: false }
+const emptyForm = { area: '', role: '', name: '', mobile: '05', email: '', cv: null, iqama: null, licenses: [], consent: false }
 
 export default function App() {
   const [lang, setLang] = useState('en')
@@ -170,8 +199,9 @@ export default function App() {
   const submit = async (e) => {
     e.preventDefault()
     const next = {}
-    if (form.name.trim().length < 3) next.name = t.errors.name
-    if (!/^[+\d][\d\s-]{7,16}$/.test(form.mobile.trim())) next.mobile = t.errors.mobile
+    const fullName = form.name.trim()
+    if (fullName.length < 3 || fullName.length > 200 || !fullNamePattern.test(fullName)) next.name = nameValidationMessages[lang]
+    if (!saudiMobilePattern.test(form.mobile)) next.mobile = mobileValidationMessages[lang]
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) next.email = t.errors.email
     if (!form.cv) next.cv = t.errors.cv
     if (!form.iqama) next.iqama = t.errors.iqama
@@ -182,8 +212,8 @@ export default function App() {
     const payload = new FormData()
     payload.append('area', form.area)
     payload.append('role', form.role)
-    payload.append('name', form.name.trim())
-    payload.append('mobile', form.mobile.trim())
+    payload.append('name', fullName)
+    payload.append('mobile', form.mobile)
     payload.append('email', form.email.trim())
     payload.append('language', lang)
     payload.append('consent', String(form.consent))
@@ -276,17 +306,17 @@ export default function App() {
             {errors.area && <p className="field-error mt-2">{errors.area}</p>}
             <div className="mt-6"><Field label={t.role} required error={errors.role}><div className="relative"><select value={form.role} disabled={!form.area} onChange={(e) => update('role', e.target.value)} className="field-input appearance-none pe-11 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"><option value="">{t.rolePlaceholder}</option>{availableRoles.map((role, index) => <option key={role} value={role}>{displayRole(role, index)}</option>)}</select><ChevronDown size={17} className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-slate-400" /></div></Field></div>
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl bg-sand-100 p-4"><div className="flex items-center gap-2 text-sm font-bold text-forest-900"><ShieldCheck size={17} />{t.requirements}</div><ul className="mt-3 space-y-2 text-xs leading-5 text-slate-600"><li className="flex gap-2"><Check size={14} className="mt-0.5 shrink-0 text-forest-600" />{t.req1}</li><li className="flex gap-2"><Check size={14} className="mt-0.5 shrink-0 text-forest-600" />{t.req2}</li></ul></div>
+              <div className="rounded-2xl bg-sand-100 p-4"><div className="flex items-center gap-2 text-sm font-bold text-forest-900"><ShieldCheck size={17} />{t.requirements}</div><ul className="mt-3 space-y-2 text-xs leading-5 text-slate-600"><li className="flex gap-2"><Check size={14} className="mt-0.5 shrink-0 text-forest-600" />{t.req1}</li><li className="flex gap-2"><Check size={14} className="mt-0.5 shrink-0 text-forest-600" />{t.req2}</li>{form.role === 'Drivers' && <li className="flex gap-2"><Check size={14} className="mt-0.5 shrink-0 text-forest-600" />{driverLicenseRequirements[lang]}</li>}</ul></div>
               <div className="rounded-2xl bg-forest-50 p-4"><div className="flex items-center gap-2 text-sm font-bold text-forest-900"><BriefcaseBusiness size={17} />{t.bring}</div><ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs leading-5 text-slate-600">{t.bringItems.map((item) => <li key={item} className="flex gap-2"><Check size={14} className="mt-0.5 shrink-0 text-forest-600" />{item}</li>)}</ul></div>
             </div>
             <button type="button" onClick={validateStep} className="mt-7 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-forest-800 px-5 text-sm font-bold text-white shadow-sm transition hover:bg-forest-900 focus:outline-none focus:ring-4 focus:ring-forest-100">{t.continue}{rtl ? <ArrowLeft size={17} /> : <ArrowRight size={17} />}</button>
           </div> : <div>
             <div className="mb-7 flex items-start justify-between gap-4"><div><h2 className="text-2xl font-bold tracking-[-0.025em] text-slate-900">{t.step2}</h2><p className="mt-1 text-sm text-slate-500">{t[form.area]} · {selectedRoleLabel}</p></div><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-forest-50 text-forest-700"><UserRound size={19} /></span></div>
             <div className="grid gap-5 sm:grid-cols-2">
-              <Field label={t.name} required error={errors.name}><input className="field-input" value={form.name} onChange={(e) => update('name', e.target.value)} placeholder={t.namePh} autoComplete="name" /></Field>
-              <Field label={t.mobile} required error={errors.mobile}><input className="field-input" dir="ltr" value={form.mobile} onChange={(e) => update('mobile', e.target.value)} placeholder={t.mobilePh} inputMode="tel" autoComplete="tel" /></Field>
+              <Field label={t.name} required error={errors.name}><input className="field-input" value={form.name} onChange={(e) => update('name', sanitizeFullName(e.target.value))} placeholder={t.namePh} autoComplete="name" maxLength={200} /></Field>
+              <Field label={t.mobile} required error={errors.mobile}><input className="field-input" dir="ltr" value={form.mobile} onChange={(e) => update('mobile', sanitizeSaudiMobile(e.target.value))} placeholder="05XXXXXXXX" inputMode="numeric" autoComplete="tel" maxLength={10} /></Field>
               <div className="sm:col-span-2"><Field label={t.email} required error={errors.email}><div className="relative"><Mail size={17} className="absolute start-4 top-1/2 -translate-y-1/2 text-slate-400" /><input className="field-input ps-11" dir="ltr" value={form.email} onChange={(e) => update('email', e.target.value)} placeholder={t.emailPh} inputMode="email" autoComplete="email" /></div></Field></div>
-              <FileField label={t.cv} value={form.cv} onChange={(v) => update('cv', v)} required error={errors.cv} t={t} accept=".pdf,.doc,.docx" />
+              <FileField label={t.cv} value={form.cv} onChange={(v) => update('cv', v)} required error={errors.cv} t={t} accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp,.heic,.heif" />
               <FileField label={t.iqama} value={form.iqama} onChange={(v) => update('iqama', v)} required error={errors.iqama} t={t} />
               <div className="sm:col-span-2"><FileField label={`${t.licenses} · ${t.optional}`} value={form.licenses} onChange={(v) => update('licenses', v)} error={errors.licenses} t={t} multiple /></div>
             </div>

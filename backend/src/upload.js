@@ -9,12 +9,19 @@ const allowedTypes = {
     'application/pdf',
     'application/msword',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/heic',
+    'image/heif',
+    'image/heic-sequence',
+    'image/heif-sequence',
   ]),
   iqama: new Set(['application/pdf', 'image/jpeg', 'image/png']),
   licenses: new Set(['application/pdf', 'image/jpeg', 'image/png']),
 }
 
-const safeExtensions = new Set(['.pdf', '.doc', '.docx', '.jpg', '.jpeg', '.png'])
+const safeExtensions = new Set(['.pdf', '.doc', '.docx', '.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif'])
 
 const storage = multer.diskStorage({
   destination(req, _file, callback) {

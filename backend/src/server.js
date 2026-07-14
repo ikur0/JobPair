@@ -25,7 +25,7 @@ app.use(express.json({ limit: '100kb' }))
 app.get('/api/documents/:applicationId/:filename', async (req, res, next) => {
   const { applicationId, filename } = req.params
   const isValidId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(applicationId)
-  const isValidFilename = /^[0-9a-f-]{36}\.(pdf|doc|docx|jpe?g|png)$/i.test(filename)
+  const isValidFilename = /^[0-9a-f-]{36}\.(pdf|doc|docx|jpe?g|png|webp|heic|heif)$/i.test(filename)
 
   if (!isValidId || !isValidFilename || !hasValidDocumentSignature(applicationId, filename, req.query.signature)) {
     return res.status(403).json({ message: 'Invalid document URL.' })
