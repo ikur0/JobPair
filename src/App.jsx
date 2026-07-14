@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft, ArrowRight, BriefcaseBusiness, CalendarDays, Check, ChevronDown,
-  CircleCheck, Clock3, ExternalLink, FileCheck2, Globe2, HardHat, Headphones, Mail,
+  CircleCheck, Clock3, FileCheck2, Globe2, HardHat, Headphones, Mail,
   MapPin, Paperclip, ShieldCheck, UploadCloud, UserRound, Wrench, X,
 } from 'lucide-react'
 import sederLogo from './assets/seder-logo.png'
@@ -63,6 +63,12 @@ const copy = {
     errors: { area: 'موقع کا شعبہ منتخب کریں۔', role: 'عہدہ منتخب کریں۔', name: 'اپنا پورا نام درج کریں۔', mobile: 'درست موبائل نمبر درج کریں۔', email: 'درست ای میل درج کریں۔', cv: 'اپنا سی وی منسلک کریں۔', iqama: 'اقامہ کی نقل منسلک کریں۔', consent: 'جمع کرنے سے پہلے تصدیق کریں۔' },
     successTitle: 'درخواست موصول ہوگئی', successBody: 'درخواست دینے کا شکریہ۔ ہماری بھرتی ٹیم آپ کے پروفائل کا جائزہ لے گی اور موزوں ہونے پر رابطہ کرے گی۔', newApplication: 'ایک اور درخواست جمع کریں', ref: 'درخواست کا حوالہ', submitting: 'درخواست محفوظ ہو رہی ہے…', serverError: 'درخواست محفوظ نہیں ہو سکی۔ اپنا کنکشن چیک کر کے دوبارہ کوشش کریں۔',
   },
+}
+
+const venueNotices = {
+  en: { date: 'Date to be announced', time: 'Time to be announced', title: 'To be announced', status: 'Venue details coming soon' },
+  tl: { date: 'Iaanunsyo pa ang petsa', time: 'Iaanunsyo pa ang oras', title: 'Iaanunsyo pa', status: 'Malapit nang ilabas ang detalye ng lugar' },
+  ur: { date: 'تاریخ کا اعلان جلد کیا جائے گا', time: 'وقت کا اعلان جلد کیا جائے گا', title: 'جلد اعلان کیا جائے گا', status: 'مقام کی تفصیلات جلد دستیاب ہوں گی' },
 }
 
 const categories = [
@@ -134,6 +140,7 @@ export default function App() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
   const t = copy[lang]
+  const venueNotice = venueNotices[lang]
   const rtl = t.dir === 'rtl'
   const update = (key, value) => { setForm((f) => ({ ...f, [key]: value })); setErrors((e) => ({ ...e, [key]: '' })); setSubmitError('') }
   const availableRoles = useMemo(() => roles[form.area] || [], [form.area])
@@ -145,6 +152,13 @@ export default function App() {
     document.documentElement.lang = lang === 'tl' ? 'fil' : lang
     document.documentElement.dir = t.dir
   }, [lang, t.dir])
+
+  useEffect(() => {
+    if (!isSubmitting) return undefined
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = previousOverflow }
+  }, [isSubmitting])
 
   const validateStep = () => {
     const next = {}
@@ -195,6 +209,22 @@ export default function App() {
   }
 
   return <div dir={t.dir} className="flex min-h-screen min-h-[100dvh] flex-col bg-[radial-gradient(circle_at_12%_5%,rgba(59,64,136,0.10),transparent_26%),radial-gradient(circle_at_90%_90%,rgba(196,170,120,0.11),transparent_27%)]">
+    {isSubmitting && <div role="status" aria-live="assertive" aria-busy="true" className="fixed inset-0 z-50 grid place-items-center bg-forest-950/45 px-5 backdrop-blur-sm">
+      <div className="w-full max-w-sm rounded-3xl border border-white/70 bg-white px-7 py-9 text-center shadow-2xl sm:px-10">
+        <div className="relative mx-auto grid h-20 w-20 place-items-center">
+          <span className="absolute inset-0 rounded-full border-4 border-forest-100" />
+          <span className="absolute inset-0 animate-spin rounded-full border-4 border-transparent border-e-forest-500 border-t-forest-800" />
+          <UploadCloud size={27} className="text-forest-700" />
+        </div>
+        <h2 className="mt-6 text-xl font-bold tracking-[-0.025em] text-forest-950">{t.submitting}</h2>
+        <p className="mt-2 text-sm leading-6 text-slate-500">{t.privacy}</p>
+        <div className="mx-auto mt-6 flex w-fit gap-1.5" aria-hidden="true">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-forest-700" />
+          <span className="h-2 w-2 animate-pulse rounded-full bg-forest-500 [animation-delay:150ms]" />
+          <span className="h-2 w-2 animate-pulse rounded-full bg-forest-300 [animation-delay:300ms]" />
+        </div>
+      </div>
+    </div>}
     <header className="border-b border-slate-200/80 bg-sand-50/90 backdrop-blur-xl">
       <div className="mx-auto flex h-20 max-w-6xl items-center justify-between px-5 sm:px-8"><Brand /><LanguageMenu lang={lang} setLang={setLang} /></div>
     </header>
@@ -210,12 +240,12 @@ export default function App() {
             <span className="rounded-full bg-white/15 px-2.5 py-1 text-xs font-semibold">{t.walkIn}</span>
           </div>
           <div className="grid grid-cols-2 gap-x-4 gap-y-3 p-4 text-sm sm:p-5">
-            <span className="flex items-center gap-2 text-slate-700"><CalendarDays size={17} className="shrink-0 text-forest-600" />{t.eventDate}</span>
-            <span className="flex items-center gap-2 text-slate-700"><Clock3 size={17} className="shrink-0 text-forest-600" />{t.eventTime}</span>
-            <a href="https://www.google.com/maps/search/?api=1&query=Al+Batha+Riyadh" target="_blank" rel="noreferrer" className="col-span-2 flex items-center justify-between gap-3 rounded-xl bg-sand-50 px-3 py-2.5 font-semibold text-forest-800 transition hover:bg-forest-50">
-              <span className="flex items-center gap-2"><MapPin size={17} className="shrink-0" />{t.venue}</span>
-              <span className="flex items-center gap-1 text-xs font-medium">{t.viewMap}<ExternalLink size={13} /></span>
-            </a>
+            <span className="flex items-center gap-2 text-slate-700"><CalendarDays size={17} className="shrink-0 text-forest-600" />{venueNotice.date}</span>
+            <span className="flex items-center gap-2 text-slate-700"><Clock3 size={17} className="shrink-0 text-forest-600" />{venueNotice.time}</span>
+            <div className="col-span-2 flex items-center justify-between gap-3 rounded-xl border border-dashed border-sand-200 bg-sand-50 px-3 py-2.5 text-forest-800">
+              <span className="flex items-center gap-2 font-semibold"><MapPin size={17} className="shrink-0" />{venueNotice.title}</span>
+              <span className="flex items-center gap-2 text-end text-xs font-medium text-slate-500"><span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-sand-400" />{venueNotice.status}</span>
+            </div>
           </div>
         </div>
         <div className="mt-9 hidden items-center gap-3 text-sm text-slate-500 lg:flex"><span className="grid h-9 w-9 place-items-center rounded-full border bg-white text-forest-700"><ShieldCheck size={18} /></span>{t.privacy}</div>
