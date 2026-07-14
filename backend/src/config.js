@@ -15,11 +15,18 @@ function required(name) {
   return value
 }
 
+function trustProxy(value) {
+  if (!value || String(value).toLowerCase() === 'false') return false
+  if (/^\d+$/.test(value)) return Number(value)
+  return value
+}
+
 const mailEnabled = boolean(process.env.MAIL_ENABLED, Boolean(process.env.SMTP_HOST))
 
 export const config = {
   port: Number(process.env.PORT || 4000),
   frontendOrigin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173',
+  trustProxy: trustProxy(process.env.TRUST_PROXY),
   uploadRoot: path.resolve(backendRoot, process.env.UPLOAD_ROOT || './storage/applications'),
   maxFileSize: Number(process.env.MAX_FILE_SIZE_MB || 10) * 1024 * 1024,
   maxLicenseFiles: Number(process.env.MAX_LICENSE_FILES || 10),

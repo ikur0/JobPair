@@ -27,6 +27,10 @@ as a public static directory. Rotating the secret invalidates previously generat
 
 The API listens on `http://localhost:4000` by default.
 
+When the API is deployed behind one reverse proxy, set `TRUST_PROXY=1` so Express and
+the application rate limiter use the client address supplied by that trusted proxy. Keep
+it `false` when the Node process is directly exposed without a proxy.
+
 ## Endpoints
 
 - `GET /api/health` checks API and database connectivity.
