@@ -6,7 +6,7 @@
 @layer base {
   * { @apply border-slate-200; }
   html { scroll-behavior: smooth; }
-  body { @apply m-0 min-w-[320px] bg-sand-50 font-sans text-slate-900 antialiased; }
+  body { @apply m-0 min-w-[320px] bg-forest-950 font-sans text-slate-900 antialiased; }
   button, input, select { font: inherit; }
   input[type='file'] { color: transparent; }
   input[type='file']::file-selector-button { display: none; }
@@ -17,6 +17,56 @@
   .field-label { @apply mb-2 block text-sm font-semibold text-slate-800; }
   .field-input { @apply h-12 w-full rounded-xl border bg-white px-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-forest-600 focus:ring-4 focus:ring-forest-100; }
   .field-error { @apply mt-1.5 text-xs font-medium text-red-600; }
+}
+
+.app-shell {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 9% 12%, rgba(255, 255, 255, 0.11), transparent 25rem),
+    radial-gradient(circle at 93% 82%, rgba(122, 133, 255, 0.24), transparent 32rem),
+    linear-gradient(135deg, #292f76 0%, #343a8c 48%, #252b6c 100%);
+}
+
+.app-shell::before,
+.app-shell::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app-shell::before {
+  top: 7rem;
+  inset-inline-start: -9rem;
+  width: 34rem;
+  height: 34rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.025);
+  clip-path: polygon(50% 0, 100% 28%, 85% 84%, 28% 100%, 0 47%);
+  transform: rotate(-14deg);
+}
+
+.app-shell::after {
+  right: -12rem;
+  bottom: -15rem;
+  width: 42rem;
+  height: 42rem;
+  border: 7rem solid rgba(255, 255, 255, 0.035);
+  border-radius: 50%;
+}
+
+@media (max-width: 767px) {
+  .app-shell::before {
+    inset-inline-start: -18rem;
+    opacity: 0.65;
+  }
+
+  .app-shell::after {
+    right: -25rem;
+    bottom: -8rem;
+  }
 }
 
 @keyframes fade-down {

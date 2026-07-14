@@ -7,6 +7,7 @@ import {
 import sederLogo from './assets/seder-logo.png'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000'
+const VENUE_MAP_URL = 'https://www.google.com/maps/search/?api=1&query=24.6275278%2C46.7994722'
 const fullNamePattern = /^[\p{L}\p{M}]+(?:[ '\u2019-][\p{L}\p{M}]+)*$/u
 const saudiMobilePattern = /^05\d{8}$/
 
@@ -36,7 +37,7 @@ const copy = {
   en: {
     lang: 'English', dir: 'ltr', eyebrow: 'Build what comes next', title: 'Your next opportunity starts here.',
     intro: 'We’re looking for talented engineering professionals to join our team across a range of engineering disciplines. Explore more opportunities through our upcoming recruitment posts!',
-    hiring: 'Seder Group hiring', walkIn: 'Walk-in interview', eventDate: 'Friday, July 10', eventTime: '2:00 PM', venue: 'Al Batha, Riyadh', viewMap: 'View venue map',
+    hiring: 'Seder Group hiring', walkIn: 'Walk-in interview', eventDate: 'Friday, July 17', eventTime: '2:00 PM–9:00 PM', venue: 'Al-Manakh, Riyadh', viewMap: 'Open in Google Maps',
     step1: 'Opportunity', step2: 'Your details', stepOf: (n) => `Step ${n} of 2`, chooseArea: 'Choose your field',
     chooseAreaHint: 'Select one area to see its available roles.', role: 'Position you’re applying for', rolePlaceholder: 'Select a position',
     engineering: 'Engineering', technical: 'Technical', operations: 'Operations & Support',
@@ -51,7 +52,7 @@ const copy = {
   tl: {
     lang: 'Filipino', dir: 'ltr', eyebrow: 'Buuin ang susunod', title: 'Dito nagsisimula ang iyong susunod na oportunidad.',
     intro: 'Naghahanap kami ng mahuhusay at talentadong engineering professionals upang maging bahagi ng aming team sa iba’t ibang larangan ng engineering. Abangan ang aming mga susunod na recruitment posts para sa iba pang oportunidad sa trabaho!',
-    hiring: 'SEDER GROUP HIRING', walkIn: 'Walk-in interview', eventDate: 'Biyernes, Hulyo 10', eventTime: '2:00 PM', venue: 'Al Batha, Riyadh', viewMap: 'Tingnan ang mapa',
+    hiring: 'SEDER GROUP HIRING', walkIn: 'Walk-in interview', eventDate: 'Biyernes, Hulyo 17', eventTime: '2:00 PM–9:00 PM', venue: 'Al-Manakh, Riyadh', viewMap: 'Buksan sa Google Maps',
     step1: 'Oportunidad', step2: 'Iyong detalye', stepOf: (n) => `Hakbang ${n} sa 2`, chooseArea: 'Piliin ang iyong larangan', chooseAreaHint: 'Pumili ng larangan para makita ang mga posisyon.', role: 'Posisyong inaaplayan', rolePlaceholder: 'Pumili ng posisyon',
     engineering: 'Mga Oportunidad sa Engineering', technical: 'Mga Teknikal na Oportunidad', operations: 'Operations at Support', roleCounts: ['9 na posisyon', '32 posisyon', '17 posisyon'], engineeringDesc: 'Mga bakanteng posisyon sa mga larangan ng engineering', technicalDesc: 'Mga bakanteng posisyon sa mga teknikal na larangan', operationsDesc: 'Mga bakanteng posisyon sa operations at support',
     requirements: 'Mga Kinakailangan', req1: 'Ang propesyon sa iyong Iqama ay dapat tumugma sa posisyong inaaplayan.', req2: 'May valid na membership sa Saudi Council of Engineers (SCE) para sa Engineers at Technicians.', bring: 'Dalhin ang mga sumusunod', bringItems: ['Orihinal na Iqama', 'Updated na CV / Resume', 'Mga kaugnay na sertipiko', 'Passport-size na larawan'],
@@ -64,7 +65,7 @@ const copy = {
   ur: {
     lang: 'اردو', dir: 'rtl', eyebrow: 'اپنا مستقبل بنائیں', title: 'آپ کا اگلا موقع یہاں سے شروع ہوتا ہے۔',
     intro: 'ہم مختلف انجینئرنگ شعبوں میں باصلاحیت انجینئرنگ پروفیشنلز کی تلاش میں ہیں۔ مزید ملازمت کے مواقع جاننے کے لیے ہماری آئندہ بھرتی پوسٹس پر نظر رکھیں۔',
-    hiring: 'سیڈر گروپ میں ملازمت کے مواقع', walkIn: 'واک اِن انٹرویو', eventDate: 'جمعہ، 10 جولائی', eventTime: 'دوپہر 2:00 بجے', venue: 'البطحہ، ریاض', viewMap: 'مقام کا نقشہ دیکھیں',
+    hiring: 'سیڈر گروپ میں ملازمت کے مواقع', walkIn: 'واک اِن انٹرویو', eventDate: 'جمعہ، 17 جولائی', eventTime: 'دوپہر 2:00 سے رات 9:00 بجے تک', venue: 'المناخ، ریاض', viewMap: 'گوگل میپس میں کھولیں',
     step1: 'موقع', step2: 'آپ کی تفصیلات', stepOf: (n) => `مرحلہ ${n} از 2`, chooseArea: 'اپنا شعبہ منتخب کریں', chooseAreaHint: 'دستیاب عہدے دیکھنے کے لیے ایک شعبہ منتخب کریں۔', role: 'درخواست کا عہدہ', rolePlaceholder: 'عہدہ منتخب کریں',
     engineering: 'انجینئرنگ کے مواقع', technical: 'ٹیکنیکل مواقع', operations: 'آپریشنز اور سپورٹ کے مواقع', roleCounts: ['9 عہدے', '32 عہدے', '17 عہدے'], engineeringDesc: 'انجینئرنگ شعبوں میں دستیاب ملازمت کے مواقع', technicalDesc: 'تکنیکی شعبوں میں دستیاب ملازمت کے مواقع', operationsDesc: 'آپریشنز اور سپورٹ کے شعبوں میں دستیاب مواقع',
     requirements: 'اہلیت', req1: 'اقامہ پر درج پیشہ مطلوبہ عہدے سے مطابقت رکھتا ہو۔', req2: 'انجینئرز اور ٹیکنیشنز کے لیے سعودی کونسل آف انجینئرز (SCE) کی مؤثر رکنیت لازمی ہے۔', bring: 'اپنے ساتھ لائیں', bringItems: ['اصل اقامہ', 'تازہ ترین CV', 'متعلقہ اسناد', 'پاسپورٹ سائز تصویر'],
@@ -77,9 +78,9 @@ const copy = {
 }
 
 const venueNotices = {
-  en: { date: 'Date to be announced', time: 'Time to be announced', title: 'To be announced', status: 'Venue details coming soon' },
-  tl: { date: 'Iaanunsyo pa ang petsa', time: 'Iaanunsyo pa ang oras', title: 'Iaanunsyo pa', status: 'Malapit nang ilabas ang detalye ng lugar' },
-  ur: { date: 'تاریخ کا اعلان جلد کیا جائے گا', time: 'وقت کا اعلان جلد کیا جائے گا', title: 'جلد اعلان کیا جائے گا', status: 'مقام کی تفصیلات جلد دستیاب ہوں گی' },
+  en: { date: 'Friday, July 17', time: '2:00 PM–9:00 PM', title: 'JQHX+2Q8, Al-Manakh, Riyadh', status: 'Open in Google Maps' },
+  tl: { date: 'Biyernes, Hulyo 17', time: '2:00 PM–9:00 PM', title: 'JQHX+2Q8, Al-Manakh, Riyadh', status: 'Buksan sa Google Maps' },
+  ur: { date: 'جمعہ، 17 جولائی', time: 'دوپہر 2:00 سے رات 9:00 بجے تک', title: 'JQHX+2Q8، المناخ، ریاض', status: 'گوگل میپس میں کھولیں' },
 }
 
 const nameValidationMessages = {
@@ -108,8 +109,8 @@ const categories = [
 
 function Brand() {
   return <div className="flex items-center gap-3" aria-label="Seder Group job opportunities">
-    <img src={sederLogo} alt="Seder Group" className="h-11 w-9 object-contain" />
-    <span className="text-lg font-bold tracking-[-0.035em] text-forest-800 sm:text-xl">Job Opportunities</span>
+    <img src={sederLogo} alt="Seder Group" className="h-11 w-9 object-contain brightness-0 invert" />
+    <span className="text-lg font-bold tracking-[-0.035em] text-white sm:text-xl">Job Opportunities</span>
   </div>
 }
 
@@ -122,7 +123,7 @@ function LanguageMenu({ lang, setLang }) {
     return () => document.removeEventListener('mousedown', close)
   }, [])
   return <div ref={ref} className="relative">
-    <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:border-forest-300 hover:text-forest-800">
+    <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex h-10 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 text-sm font-semibold text-white backdrop-blur-md transition hover:border-white/40 hover:bg-white/15">
       <Globe2 size={16} /><span>{copy[lang].lang}</span><ChevronDown size={14} className={`transition ${open ? 'rotate-180' : ''}`} />
     </button>
     {open && <div className="absolute end-0 z-30 mt-2 w-40 overflow-hidden rounded-xl border bg-white p-1.5 shadow-xl">
@@ -238,7 +239,7 @@ export default function App() {
     }
   }
 
-  return <div dir={t.dir} className="flex min-h-screen min-h-[100dvh] flex-col bg-[radial-gradient(circle_at_12%_5%,rgba(59,64,136,0.10),transparent_26%),radial-gradient(circle_at_90%_90%,rgba(196,170,120,0.11),transparent_27%)]">
+  return <div dir={t.dir} className="app-shell flex min-h-screen min-h-[100dvh] flex-col">
     {isSubmitting && <div role="status" aria-live="assertive" aria-busy="true" className="fixed inset-0 z-50 grid place-items-center bg-forest-950/45 px-5 backdrop-blur-sm">
       <div className="w-full max-w-sm rounded-3xl border border-white/70 bg-white px-7 py-9 text-center shadow-2xl sm:px-10">
         <div className="relative mx-auto grid h-20 w-20 place-items-center">
@@ -255,15 +256,15 @@ export default function App() {
         </div>
       </div>
     </div>}
-    <header className="motion-header border-b border-slate-200/80 bg-sand-50/90 backdrop-blur-xl">
+    <header className="motion-header relative z-10 border-b border-white/10 bg-forest-950/35 backdrop-blur-xl">
       <div className="mx-auto flex h-20 max-w-6xl items-center justify-between px-5 sm:px-8"><Brand /><LanguageMenu lang={lang} setLang={setLang} /></div>
     </header>
 
-    <main className="mx-auto grid w-full max-w-6xl flex-1 items-start gap-10 px-5 py-8 sm:px-8 sm:py-10 lg:grid-cols-[0.82fr_1.18fr] lg:gap-16 lg:py-12">
+    <main className="relative z-[1] mx-auto grid w-full max-w-6xl flex-1 items-start gap-10 px-5 py-8 sm:px-8 sm:py-10 lg:grid-cols-[0.82fr_1.18fr] lg:gap-16 lg:py-12">
       <section className="motion-intro lg:sticky lg:top-10 lg:self-start">
-        <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-forest-100 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.13em] text-forest-800"><span className="relative flex h-2 w-2" aria-hidden="true"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-forest-500 opacity-60 motion-reduce:animate-none" /><span className="relative inline-flex h-2 w-2 rounded-full bg-forest-700" /></span>{t.eyebrow}</div>
-        <h1 className="max-w-xl text-4xl font-bold leading-[1.08] tracking-[-0.045em] text-forest-950 sm:text-5xl lg:text-[3.5rem]">{t.title}</h1>
-        <p className="mt-5 max-w-lg text-base leading-7 text-slate-600 sm:text-lg">{t.intro}</p>
+        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.13em] text-white/90 backdrop-blur-sm"><span className="relative flex h-2 w-2" aria-hidden="true"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-50 motion-reduce:animate-none" /><span className="relative inline-flex h-2 w-2 rounded-full bg-white" /></span>{t.eyebrow}</div>
+        <h1 className="max-w-xl text-4xl font-bold leading-[1.08] tracking-[-0.045em] text-white sm:text-5xl lg:text-[3.5rem]">{t.title}</h1>
+        <p className="mt-5 max-w-lg text-base leading-7 text-white/70 sm:text-lg">{t.intro}</p>
         <div className="mt-7 max-w-lg overflow-hidden rounded-2xl border border-forest-100 bg-white shadow-sm">
           <div className="flex items-center justify-between gap-3 bg-forest-800 px-4 py-3 text-white sm:px-5">
             <span className="text-xs font-bold uppercase tracking-[0.12em] opacity-80">{t.hiring}</span>
@@ -272,16 +273,16 @@ export default function App() {
           <div className="grid grid-cols-2 gap-x-4 gap-y-3 p-4 text-sm sm:p-5">
             <span className="flex items-center gap-2 text-slate-700"><CalendarDays size={17} className="shrink-0 text-forest-600" />{venueNotice.date}</span>
             <span className="flex items-center gap-2 text-slate-700"><Clock3 size={17} className="shrink-0 text-forest-600" />{venueNotice.time}</span>
-            <div className="col-span-2 flex items-center justify-between gap-3 rounded-xl border border-dashed border-sand-200 bg-sand-50 px-3 py-2.5 text-forest-800">
+            <a href={VENUE_MAP_URL} target="_blank" rel="noreferrer" aria-label={`${venueNotice.title} — ${venueNotice.status}`} className="col-span-2 flex items-center justify-between gap-3 rounded-xl border border-dashed border-sand-200 bg-sand-50 px-3 py-2.5 text-forest-800 transition hover:border-sand-400 hover:bg-sand-100 focus:outline-none focus:ring-4 focus:ring-sand-100">
               <span className="flex items-center gap-2 font-semibold"><MapPin size={17} className="shrink-0" />{venueNotice.title}</span>
-              <span className="flex items-center gap-2 text-end text-xs font-medium text-slate-500"><span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-sand-400" />{venueNotice.status}</span>
-            </div>
+              <span className="flex items-center gap-2 text-end text-xs font-medium text-forest-700"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sand-400" />{venueNotice.status}</span>
+            </a>
           </div>
         </div>
-        <div className="mt-9 hidden items-center gap-3 text-sm text-slate-500 lg:flex"><span className="grid h-9 w-9 place-items-center rounded-full border bg-white text-forest-700"><ShieldCheck size={18} /></span>{t.privacy}</div>
+        <div className="mt-9 hidden items-center gap-3 text-sm text-white/65 lg:flex"><span className="grid h-9 w-9 place-items-center rounded-full border border-white/20 bg-white/10 text-white"><ShieldCheck size={18} /></span>{t.privacy}</div>
       </section>
 
-      <section className="motion-card self-start rounded-3xl border border-white/80 bg-white/95 p-5 shadow-soft sm:p-8 lg:p-9">
+      <section className="motion-card self-start rounded-3xl border border-white/80 bg-white/95 p-5 shadow-[0_28px_80px_rgba(18,21,62,0.28)] sm:p-8 lg:p-9">
         {submitted ? <div className="motion-success flex min-h-[470px] flex-col items-center justify-center py-12 text-center">
           <span className="grid h-20 w-20 place-items-center rounded-full bg-forest-100 text-forest-700"><CircleCheck size={40} strokeWidth={1.8} /></span>
           <h2 className="mt-7 text-3xl font-bold tracking-[-0.035em] text-forest-950">{t.successTitle}</h2>
@@ -327,6 +328,6 @@ export default function App() {
         </form>}
       </section>
     </main>
-    <footer className="mx-auto flex max-w-6xl items-center border-t px-5 py-7 text-xs text-slate-400 sm:px-8"><span>© {new Date().getFullYear()} Seder Group. All rights reserved.</span></footer>
+    <footer className="relative z-[1] mx-auto flex w-full max-w-6xl items-center justify-center border-t border-white/10 px-5 py-7 text-center text-xs text-white/50 sm:px-8"><span>© {new Date().getFullYear()} Seder Group. All rights reserved.</span></footer>
   </div>
 }
