@@ -24,6 +24,8 @@ Workiom receives signed `cvUrl`, `iqamaUrl`, and zero-based `licensesUrl0`,
 `PUBLIC_API_URL` and a private, randomly generated `DOCUMENT_URL_SECRET`. These bearer
 URLs allow Workiom to download a specific document without exposing the upload folder
 as a public static directory. Rotating the secret invalidates previously generated URLs.
+PDF and image links are served inline so they open in the browser instead of forcing a
+download. Browsers may still download Word documents when no built-in viewer is available.
 
 The API listens on `http://localhost:4000` by default.
 

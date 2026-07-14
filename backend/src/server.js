@@ -34,7 +34,11 @@ app.get('/api/documents/:applicationId/:filename', async (req, res, next) => {
   const filePath = path.join(config.uploadRoot, applicationId, filename)
   try {
     await fs.access(filePath)
-    return res.download(filePath, filename)
+    res.set({
+      'Cache-Control': 'private, no-store',
+      'Content-Disposition': `inline; filename="${filename}"`,
+    })
+    return res.sendFile(filePath)
   } catch (error) {
     if (error.code === 'ENOENT') return res.status(404).json({ message: 'Document not found.' })
     return next(error)
