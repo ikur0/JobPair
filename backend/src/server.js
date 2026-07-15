@@ -8,7 +8,7 @@ import rateLimit from 'express-rate-limit'
 import multer from 'multer'
 import { config } from './config.js'
 import { getPool, sql } from './database.js'
-import { applicationUpload } from './upload.js'
+import { applicationUpload, UnsupportedFileTypeError } from './upload.js'
 import { validateApplication } from './validation.js'
 import { sendApplicationConfirmation } from './mailer.js'
 import { sendApplicationToWorkiom } from './workiom.js'
@@ -153,10 +153,16 @@ app.use(async (error, req, res, _next) => {
     await fs.rm(path.join(config.uploadRoot, req.applicationId), { recursive: true, force: true }).catch(() => {})
   }
   if (error instanceof multer.MulterError) {
-    const message = error.code === 'LIMIT_FILE_SIZE'
-      ? `Each file must be ${config.maxFileSize / 1024 / 1024} MB or smaller.`
-      : 'One or more uploaded files are invalid.'
+    let message = 'One or more uploaded files are invalid.'
+    if (error.code === 'LIMIT_FILE_SIZE') {
+      message = `Each file must be ${config.maxFileSize / 1024 / 1024} MB or smaller.`
+    } else if (error.code === 'LIMIT_UNEXPECTED_FILE') {
+      message = `Unexpected file field or too many files: ${error.field}.`
+    }
     return res.status(422).json({ message })
+  }
+  if (error instanceof UnsupportedFileTypeError) {
+    return res.status(422).json({ message: `The file type selected for ${error.field} is not supported.` })
   }
   res.status(500).json({ message: 'The application could not be saved. Please try again.' })
 })

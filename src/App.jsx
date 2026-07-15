@@ -7,7 +7,9 @@ import {
 import sederLogo from './assets/seder-logo.png'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000'
-const VENUE_MAP_URL = 'https://www.google.com/maps/search/?api=1&query=24.6275278%2C46.7994722'
+const VENUE_MAP_URL = 'https://maps.app.goo.gl/9XNuysixvtCxacM56?g_st=ic'
+const MAX_FILE_SIZE = 10 * 1024 * 1024
+const MAX_LICENSE_FILES = 10
 const fullNamePattern = /^[\p{L}\p{M}]+(?:[ '\u2019-][\p{L}\p{M}]+)*$/u
 const saudiMobilePattern = /^05\d{8}$/
 
@@ -37,7 +39,7 @@ const copy = {
   en: {
     lang: 'English', dir: 'ltr', eyebrow: 'Build what comes next', title: 'Your next opportunity starts here.',
     intro: 'We’re looking for talented engineering professionals to join our team across a range of engineering disciplines. Explore more opportunities through our upcoming recruitment posts!',
-    hiring: 'Seder Group hiring', walkIn: 'Walk-in interview', eventDate: 'Friday, July 17', eventTime: '2:00 PM–9:00 PM', venue: 'Al-Manakh, Riyadh', viewMap: 'Open in Google Maps',
+    hiring: 'Seder Group hiring', walkIn: 'Walk-in interview', eventDate: 'Friday, July 17', eventTime: '2:00 PM–9:00 PM', venue: 'Four Points by Sheraton Riyadh Khaldia', viewMap: 'Open in Google Maps',
     step1: 'Opportunity', step2: 'Your details', stepOf: (n) => `Step ${n} of 2`, chooseArea: 'Choose your field',
     chooseAreaHint: 'Select one area to see its available roles.', role: 'Position you’re applying for', rolePlaceholder: 'Select a position',
     engineering: 'Engineering', technical: 'Technical', operations: 'Operations & Support',
@@ -52,7 +54,7 @@ const copy = {
   tl: {
     lang: 'Filipino', dir: 'ltr', eyebrow: 'Buuin ang susunod', title: 'Dito nagsisimula ang iyong susunod na oportunidad.',
     intro: 'Naghahanap kami ng mahuhusay at talentadong engineering professionals upang maging bahagi ng aming team sa iba’t ibang larangan ng engineering. Abangan ang aming mga susunod na recruitment posts para sa iba pang oportunidad sa trabaho!',
-    hiring: 'SEDER GROUP HIRING', walkIn: 'Walk-in interview', eventDate: 'Biyernes, Hulyo 17', eventTime: '2:00 PM–9:00 PM', venue: 'Al-Manakh, Riyadh', viewMap: 'Buksan sa Google Maps',
+    hiring: 'SEDER GROUP HIRING', walkIn: 'Walk-in interview', eventDate: 'Biyernes, Hulyo 17', eventTime: '2:00 PM–9:00 PM', venue: 'Four Points by Sheraton Riyadh Khaldia', viewMap: 'Buksan sa Google Maps',
     step1: 'Oportunidad', step2: 'Iyong detalye', stepOf: (n) => `Hakbang ${n} sa 2`, chooseArea: 'Piliin ang iyong larangan', chooseAreaHint: 'Pumili ng larangan para makita ang mga posisyon.', role: 'Posisyong inaaplayan', rolePlaceholder: 'Pumili ng posisyon',
     engineering: 'Mga Oportunidad sa Engineering', technical: 'Mga Teknikal na Oportunidad', operations: 'Operations at Support', roleCounts: ['9 na posisyon', '32 posisyon', '17 posisyon'], engineeringDesc: 'Mga bakanteng posisyon sa mga larangan ng engineering', technicalDesc: 'Mga bakanteng posisyon sa mga teknikal na larangan', operationsDesc: 'Mga bakanteng posisyon sa operations at support',
     requirements: 'Mga Kinakailangan', req1: 'Ang propesyon sa iyong Iqama ay dapat tumugma sa posisyong inaaplayan.', req2: 'May valid na membership sa Saudi Council of Engineers (SCE) para sa Engineers at Technicians.', bring: 'Dalhin ang mga sumusunod', bringItems: ['Orihinal na Iqama', 'Updated na CV / Resume', 'Mga kaugnay na sertipiko', 'Passport-size na larawan'],
@@ -62,10 +64,23 @@ const copy = {
     errors: { area: 'Pumili ng larangan.', role: 'Pumili ng posisyon.', name: 'Ilagay ang buong pangalan.', mobile: 'Ilagay ang wastong mobile number.', email: 'Ilagay ang wastong email.', cv: 'Ilakip ang iyong CV.', iqama: 'Ilakip ang kopya ng Iqama.', consent: 'Mangyaring kumpirmahin bago ipasa.' },
     successTitle: 'Natanggap ang aplikasyon', successBody: 'Salamat sa pag-apply. Susuriin ng recruitment team ang iyong profile at kokontakin ka kung may tugma.', newApplication: 'Magsumite ng panibagong aplikasyon', ref: 'Reference ng aplikasyon', submitting: 'Sine-save ang aplikasyon…', serverError: 'Hindi ma-save ang iyong aplikasyon. Suriin ang koneksyon at subukang muli.',
   },
+  ar: {
+    lang: 'العربية', dir: 'rtl', eyebrow: 'اصنع مستقبلك', title: 'فرصتك القادمة تبدأ من هنا.',
+    intro: 'نبحث عن مهنيين موهوبين للانضمام إلى فريقنا في مجموعة متنوعة من التخصصات الهندسية والفنية والتشغيلية. تابع إعلانات التوظيف القادمة لاكتشاف المزيد من الفرص!',
+    hiring: 'مجموعة سدر تعلن عن فرص وظيفية', walkIn: 'مقابلات توظيف فورية', eventDate: 'الجمعة، 17 يوليو', eventTime: '2:00 م–9:00 م', venue: 'فور بوينتس باي شيراتون الرياض الخالدية', viewMap: 'فتح في خرائط Google',
+    step1: 'الفرصة الوظيفية', step2: 'بياناتك', stepOf: (n) => `الخطوة ${n} من 2`, chooseArea: 'اختر مجالك', chooseAreaHint: 'اختر مجالاً لعرض الوظائف المتاحة فيه.', role: 'الوظيفة التي تتقدم لها', rolePlaceholder: 'اختر وظيفة',
+    engineering: 'الفرص الهندسية', technical: 'الفرص الفنية', operations: 'فرص التشغيل والدعم', roleCounts: ['9 وظائف', '32 وظيفة', '17 وظيفة'], engineeringDesc: 'الفرص المتاحة في التخصصات الهندسية', technicalDesc: 'الفرص المتاحة في التخصصات الفنية', operationsDesc: 'الفرص المتاحة في مجالات التشغيل والدعم',
+    requirements: 'شروط التقديم', req1: 'أن تتطابق المهنة المسجلة في الإقامة مع الوظيفة المتقدم لها.', req2: 'وجود عضوية سارية في الهيئة السعودية للمهندسين للمهندسين والفنيين.', bring: 'المستندات المطلوبة', bringItems: ['أصل الإقامة', 'سيرة ذاتية محدثة', 'الشهادات ذات الصلة', 'صورة شخصية'],
+    continue: 'متابعة الطلب', back: 'رجوع', submit: 'إرسال الطلب', name: 'الاسم الكامل', namePh: 'كما هو مسجل في الإقامة', mobile: 'رقم الجوال', mobilePh: '05X XXX XXXX', email: 'البريد الإلكتروني', emailPh: 'name@example.com',
+    cv: 'السيرة الذاتية (CV)', iqama: 'صورة الإقامة', licenses: 'التراخيص أو الشهادات ذات الصلة', required: 'مطلوب', optional: 'اختياري', upload: 'اختر ملفاً أو اسحبه إلى هنا', uploadHint: 'PDF أو JPG أو PNG — بحد أقصى 10 MB', replace: 'استبدال الملف',
+    consent: 'أقر بأن المعلومات المقدمة صحيحة، وأوافق على معالجة مجموعة سدر لطلب التوظيف الخاص بي.', privacy: 'يتم التعامل مع معلوماتك بأمان واستخدامها لأغراض التوظيف فقط.',
+    errors: { area: 'اختر مجالاً وظيفياً.', role: 'اختر الوظيفة.', name: 'أدخل اسمك الكامل.', mobile: 'أدخل رقم جوال صحيحاً.', email: 'أدخل بريداً إلكترونياً صحيحاً.', cv: 'أرفق سيرتك الذاتية.', iqama: 'أرفق صورة الإقامة.', consent: 'يرجى التأكيد قبل إرسال الطلب.' },
+    successTitle: 'تم استلام الطلب', successBody: 'شكراً لتقديمك. سيراجع فريق التوظيف ملفك وسيتواصل معك إذا كانت مؤهلاتك مناسبة.', newApplication: 'إرسال طلب آخر', ref: 'رقم مرجع الطلب', submitting: 'جارٍ حفظ الطلب…', serverError: 'تعذر حفظ طلبك. تحقق من الاتصال وحاول مرة أخرى.',
+  },
   ur: {
     lang: 'اردو', dir: 'rtl', eyebrow: 'اپنا مستقبل بنائیں', title: 'آپ کا اگلا موقع یہاں سے شروع ہوتا ہے۔',
     intro: 'ہم مختلف انجینئرنگ شعبوں میں باصلاحیت انجینئرنگ پروفیشنلز کی تلاش میں ہیں۔ مزید ملازمت کے مواقع جاننے کے لیے ہماری آئندہ بھرتی پوسٹس پر نظر رکھیں۔',
-    hiring: 'سیڈر گروپ میں ملازمت کے مواقع', walkIn: 'واک اِن انٹرویو', eventDate: 'جمعہ، 17 جولائی', eventTime: 'دوپہر 2:00 سے رات 9:00 بجے تک', venue: 'المناخ، ریاض', viewMap: 'گوگل میپس میں کھولیں',
+    hiring: 'سیڈر گروپ میں ملازمت کے مواقع', walkIn: 'واک اِن انٹرویو', eventDate: 'جمعہ، 17 جولائی', eventTime: 'دوپہر 2:00 سے رات 9:00 بجے تک', venue: 'فور پوائنٹس بائے شیرٹن ریاض خالدیہ', viewMap: 'گوگل میپس میں کھولیں',
     step1: 'موقع', step2: 'آپ کی تفصیلات', stepOf: (n) => `مرحلہ ${n} از 2`, chooseArea: 'اپنا شعبہ منتخب کریں', chooseAreaHint: 'دستیاب عہدے دیکھنے کے لیے ایک شعبہ منتخب کریں۔', role: 'درخواست کا عہدہ', rolePlaceholder: 'عہدہ منتخب کریں',
     engineering: 'انجینئرنگ کے مواقع', technical: 'ٹیکنیکل مواقع', operations: 'آپریشنز اور سپورٹ کے مواقع', roleCounts: ['9 عہدے', '32 عہدے', '17 عہدے'], engineeringDesc: 'انجینئرنگ شعبوں میں دستیاب ملازمت کے مواقع', technicalDesc: 'تکنیکی شعبوں میں دستیاب ملازمت کے مواقع', operationsDesc: 'آپریشنز اور سپورٹ کے شعبوں میں دستیاب مواقع',
     requirements: 'اہلیت', req1: 'اقامہ پر درج پیشہ مطلوبہ عہدے سے مطابقت رکھتا ہو۔', req2: 'انجینئرز اور ٹیکنیشنز کے لیے سعودی کونسل آف انجینئرز (SCE) کی مؤثر رکنیت لازمی ہے۔', bring: 'اپنے ساتھ لائیں', bringItems: ['اصل اقامہ', 'تازہ ترین CV', 'متعلقہ اسناد', 'پاسپورٹ سائز تصویر'],
@@ -77,27 +92,61 @@ const copy = {
   },
 }
 
+// The Arabic titles below come directly from the supplied recruitment document.
+const arabicRoles = {
+  engineering: ['الهندسة المدنية', 'الهندسة الجيولوجية', 'الهندسة الميكانيكية', 'الهندسة الكهربائية', 'هندسة الاتصالات', 'هندسة الإلكترونيات', 'الهندسة الزراعية', 'هندسة التكييف والتبريد (HVAC)', 'الإشراف الهندسي'],
+  technical: ['الأعمال المدنية', 'الكهرباء', 'التكييف والتبريد (HVAC)', 'السباكة', 'أنظمة إنذار الحريق', 'المصاعد والسلالم المتحركة', 'معالجة المياه', 'المضخات', 'المولدات', 'محطات التبريد (Chiller Plant)', 'أنظمة التحكم بالتكييف', 'الإلكترونيات', 'الشبكات', 'الدعم الفني لتقنية المعلومات', 'مراكز البيانات', 'أنظمة السنترال والهاتف (PABX)', 'الأنظمة السمعية والبصرية (AV)', 'تنسيق الحدائق', 'شبكات الري', 'مكافحة الآفات الزراعية', 'أعمال البناء', 'النجارة', 'الدهانات', 'الحدادة', 'العزل المائي', 'أعمال الجبس واللياسة', 'تنجيد الأثاث', 'الأنظمة الهيدروليكية', 'تركيب السجاد', 'الطباعة', 'معدات المطابخ', 'تشغيل المعدات'],
+  operations: ['خدمات النظافة', 'خدمات التدبير المنزلي', 'خدمات المغسلة', 'الخدمات العامة', 'التشغيل', 'الصيانة', 'الإدارة', 'المالية', 'المشتريات', 'المستودعات', 'مراقبة المخزون', 'إدخال البيانات', 'السكرتارية', 'السائقين', 'الزراعة', 'مكافحة الحرائق', 'الصحة والسلامة والبيئة (HSE)'],
+}
+
 const venueNotices = {
-  en: { date: 'Friday, July 17', time: '2:00 PM–9:00 PM', title: 'JQHX+2Q8, Al-Manakh, Riyadh', status: 'Open in Google Maps' },
-  tl: { date: 'Biyernes, Hulyo 17', time: '2:00 PM–9:00 PM', title: 'JQHX+2Q8, Al-Manakh, Riyadh', status: 'Buksan sa Google Maps' },
-  ur: { date: 'جمعہ، 17 جولائی', time: 'دوپہر 2:00 سے رات 9:00 بجے تک', title: 'JQHX+2Q8، المناخ، ریاض', status: 'گوگل میپس میں کھولیں' },
+  en: { date: 'Friday, July 17', time: '2:00 PM–9:00 PM', title: 'Four Points by Sheraton Riyadh Khaldia', address: 'Imam Faisal Bin Turki Street, PO Box 817, Riyadh 11421', status: 'Open in Google Maps' },
+  tl: { date: 'Biyernes, Hulyo 17', time: '2:00 PM–9:00 PM', title: 'Four Points by Sheraton Riyadh Khaldia', address: 'Imam Faisal Bin Turki Street, PO Box 817, Riyadh 11421', status: 'Buksan sa Google Maps' },
+  ar: { date: 'الجمعة، 17 يوليو', time: '2:00 م–9:00 م', title: 'فور بوينتس باي شيراتون الرياض الخالدية', address: 'شارع الإمام فيصل بن تركي، ص.ب 817، الرياض 11421', status: 'فتح في خرائط Google' },
+  ur: { date: 'جمعہ، 17 جولائی', time: 'دوپہر 2:00 سے رات 9:00 بجے تک', title: 'فور پوائنٹس بائے شیرٹن ریاض خالدیہ', address: 'شارع الإمام فيصل بن تركي، ص.ب 817، الرياض 11421', status: 'گوگل میپس میں کھولیں' },
 }
 
 const nameValidationMessages = {
   en: 'Use letters only for the full name.',
   tl: 'Mga letra lamang ang maaaring gamitin sa buong pangalan.',
+  ar: 'استخدم الحروف فقط في الاسم الكامل.',
   ur: 'پورے نام میں صرف حروف استعمال کریں۔',
 }
 
 const mobileValidationMessages = {
   en: 'Enter a Saudi mobile number in the format 05XXXXXXXX.',
   tl: 'Maglagay ng Saudi mobile number sa format na 05XXXXXXXX.',
+  ar: 'أدخل رقم جوال سعودي بالصيغة 05XXXXXXXX.',
   ur: 'سعودی موبائل نمبر 05XXXXXXXX کی شکل میں درج کریں۔',
+}
+
+const fileValidationMessages = {
+  en: {
+    size: 'Each file must be 10 MB or smaller.',
+    type: 'Choose a supported file type.',
+    count: 'You can attach up to 10 licenses or certificates.',
+  },
+  tl: {
+    size: 'Ang bawat file ay dapat 10 MB o mas maliit.',
+    type: 'Pumili ng suportadong uri ng file.',
+    count: 'Hanggang 10 lisensya o sertipiko ang maaaring ilakip.',
+  },
+  ar: {
+    size: 'يجب ألا يتجاوز حجم كل ملف 10 MB.',
+    type: 'اختر نوع ملف مدعوماً.',
+    count: 'يمكنك إرفاق ما يصل إلى 10 تراخيص أو شهادات.',
+  },
+  ur: {
+    size: 'ہر فائل 10 MB یا اس سے کم ہونی چاہیے۔',
+    type: 'معاون فائل کی قسم منتخب کریں۔',
+    count: 'آپ 10 تک لائسنس یا سرٹیفکیٹ منسلک کر سکتے ہیں۔',
+  },
 }
 
 const driverLicenseRequirements = {
   en: 'A valid Saudi driving license is required for driver positions.',
   tl: 'Kailangan ang balidong Saudi driving license para sa posisyon ng driver.',
+  ar: 'يشترط وجود رخصة قيادة سعودية سارية لوظائف السائقين.',
   ur: 'ڈرائیور کے عہدے کے لیے درست سعودی ڈرائیونگ لائسنس ضروری ہے۔',
 }
 
@@ -143,17 +192,26 @@ function Field({ label, required, error, children }) {
   return <div><label className="field-label">{label}{required && <span className="ms-1 text-forest-600">*</span>}</label>{children}{error && <p className="field-error">{error}</p>}</div>
 }
 
-function FileField({ label, value, onChange, required, error, t, accept = '.pdf,.jpg,.jpeg,.png', multiple = false }) {
+function FileField({ label, value, onChange, onInvalid, required, error, t, accept = '.pdf,.jpg,.jpeg,.png', multiple = false }) {
   const id = label.replace(/\W/g, '')
   const files = multiple ? value : value ? [value] : []
   const hasFiles = files.length > 0
   const fileNames = files.map((file) => file.name).join(', ')
+  const selectFiles = (fileList) => {
+    const selected = Array.from(fileList || [])
+    const allowedExtensions = new Set(accept.split(',').map((item) => item.trim().toLowerCase()))
+
+    if (multiple && selected.length > MAX_LICENSE_FILES) return onInvalid('count')
+    if (selected.some((file) => file.size > MAX_FILE_SIZE)) return onInvalid('size')
+    if (selected.some((file) => !allowedExtensions.has(`.${file.name.split('.').pop()?.toLowerCase()}`))) return onInvalid('type')
+    onChange(multiple ? selected : selected[0] || null)
+  }
   return <Field label={label} required={required} error={error}>
     <label htmlFor={id} className={`group flex min-h-28 cursor-pointer items-center gap-4 rounded-xl border border-dashed bg-white p-4 transition hover:border-forest-500 hover:bg-forest-50/40 ${error ? 'border-red-300' : hasFiles ? 'border-forest-300 bg-forest-50/40' : ''}`}>
       <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${hasFiles ? 'bg-forest-100 text-forest-700' : 'bg-slate-100 text-slate-500 group-hover:bg-forest-100 group-hover:text-forest-700'}`}>{hasFiles ? <FileCheck2 size={21} /> : <UploadCloud size={21} />}</span>
       <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-slate-800">{hasFiles ? fileNames : t.upload}</span><span className="mt-1 block text-xs text-slate-500">{hasFiles ? t.replace : t.uploadHint}</span></span>
       {hasFiles && <button type="button" title="Remove file" onClick={(e) => { e.preventDefault(); onChange(multiple ? [] : null) }} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-white hover:text-red-500"><X size={16} /></button>}
-      <input id={id} type="file" accept={accept} multiple={multiple} className="sr-only" onChange={(e) => { onChange(multiple ? Array.from(e.target.files || []) : e.target.files?.[0] || null); e.target.value = '' }} />
+      <input id={id} type="file" accept={accept} multiple={multiple} className="sr-only" onChange={(e) => { selectFiles(e.target.files); e.target.value = '' }} />
     </label>
   </Field>
 }
@@ -173,8 +231,10 @@ export default function App() {
   const venueNotice = venueNotices[lang]
   const rtl = t.dir === 'rtl'
   const update = (key, value) => { setForm((f) => ({ ...f, [key]: value })); setErrors((e) => ({ ...e, [key]: '' })); setSubmitError('') }
+  const rejectFile = (key, reason) => { setErrors((e) => ({ ...e, [key]: fileValidationMessages[lang][reason] })); setSubmitError('') }
   const availableRoles = useMemo(() => roles[form.area] || [], [form.area])
-  const displayRole = (role, index) => lang === 'ur' ? urduRoles[form.area]?.[index] || role : role
+  const localizedRoles = lang === 'ar' ? arabicRoles : lang === 'ur' ? urduRoles : null
+  const displayRole = (role, index) => localizedRoles?.[form.area]?.[index] || role
   const selectedRoleIndex = availableRoles.indexOf(form.role)
   const selectedRoleLabel = selectedRoleIndex >= 0 ? displayRole(form.role, selectedRoleIndex) : form.role
 
@@ -227,7 +287,10 @@ export default function App() {
     try {
       const response = await fetch(`${API_URL}/api/applications`, { method: 'POST', body: payload })
       const result = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(result.message || 'Application request failed')
+      if (!response.ok) {
+        setSubmitError(result.message || t.serverError)
+        return
+      }
       setReference(result.reference)
       setSubmitted(true)
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -273,8 +336,8 @@ export default function App() {
           <div className="grid grid-cols-2 gap-x-4 gap-y-3 p-4 text-sm sm:p-5">
             <span className="flex items-center gap-2 text-slate-700"><CalendarDays size={17} className="shrink-0 text-forest-600" />{venueNotice.date}</span>
             <span className="flex items-center gap-2 text-slate-700"><Clock3 size={17} className="shrink-0 text-forest-600" />{venueNotice.time}</span>
-            <a href={VENUE_MAP_URL} target="_blank" rel="noreferrer" aria-label={`${venueNotice.title} — ${venueNotice.status}`} className="col-span-2 flex items-center justify-between gap-3 rounded-xl border border-dashed border-sand-200 bg-sand-50 px-3 py-2.5 text-forest-800 transition hover:border-sand-400 hover:bg-sand-100 focus:outline-none focus:ring-4 focus:ring-sand-100">
-              <span className="flex items-center gap-2 font-semibold"><MapPin size={17} className="shrink-0" />{venueNotice.title}</span>
+            <a href={VENUE_MAP_URL} target="_blank" rel="noreferrer" aria-label={`${venueNotice.title} — ${venueNotice.status}`} className="col-span-2 flex flex-col items-start justify-between gap-2 rounded-xl border border-dashed border-sand-200 bg-sand-50 px-3 py-2.5 text-forest-800 transition hover:border-sand-400 hover:bg-sand-100 focus:outline-none focus:ring-4 focus:ring-sand-100 sm:flex-row sm:items-center sm:gap-3">
+              <span className="flex items-start gap-2"><MapPin size={17} className="mt-0.5 shrink-0" /><span><strong className="block font-semibold">{venueNotice.title}</strong><span className="mt-0.5 block text-xs leading-5 text-slate-600">{venueNotice.address}</span></span></span>
               <span className="flex items-center gap-2 text-end text-xs font-medium text-forest-700"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sand-400" />{venueNotice.status}</span>
             </a>
           </div>
@@ -317,9 +380,9 @@ export default function App() {
               <Field label={t.name} required error={errors.name}><input className="field-input" value={form.name} onChange={(e) => update('name', sanitizeFullName(e.target.value))} placeholder={t.namePh} autoComplete="name" maxLength={200} /></Field>
               <Field label={t.mobile} required error={errors.mobile}><input className="field-input" dir="ltr" value={form.mobile} onChange={(e) => update('mobile', sanitizeSaudiMobile(e.target.value))} placeholder="05XXXXXXXX" inputMode="numeric" autoComplete="tel" maxLength={10} /></Field>
               <div className="sm:col-span-2"><Field label={t.email} required error={errors.email}><div className="relative"><Mail size={17} className="absolute start-4 top-1/2 -translate-y-1/2 text-slate-400" /><input className="field-input ps-11" dir="ltr" value={form.email} onChange={(e) => update('email', e.target.value)} placeholder={t.emailPh} inputMode="email" autoComplete="email" /></div></Field></div>
-              <FileField label={t.cv} value={form.cv} onChange={(v) => update('cv', v)} required error={errors.cv} t={t} accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp,.heic,.heif" />
-              <FileField label={t.iqama} value={form.iqama} onChange={(v) => update('iqama', v)} required error={errors.iqama} t={t} />
-              <div className="sm:col-span-2"><FileField label={`${t.licenses} · ${t.optional}`} value={form.licenses} onChange={(v) => update('licenses', v)} error={errors.licenses} t={t} multiple /></div>
+              <FileField label={t.cv} value={form.cv} onChange={(v) => update('cv', v)} onInvalid={(reason) => rejectFile('cv', reason)} required error={errors.cv} t={t} accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp,.heic,.heif" />
+              <FileField label={t.iqama} value={form.iqama} onChange={(v) => update('iqama', v)} onInvalid={(reason) => rejectFile('iqama', reason)} required error={errors.iqama} t={t} />
+              <div className="sm:col-span-2"><FileField label={`${t.licenses} · ${t.optional}`} value={form.licenses} onChange={(v) => update('licenses', v)} onInvalid={(reason) => rejectFile('licenses', reason)} error={errors.licenses} t={t} multiple /></div>
             </div>
             <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-xl bg-slate-50 p-4"><input type="checkbox" checked={form.consent} onChange={(e) => update('consent', e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-forest-700" /><span className="text-xs leading-5 text-slate-600">{t.consent}{errors.consent && <span className="mt-1 block font-medium text-red-600">{errors.consent}</span>}</span></label>
             {submitError && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{submitError}</p>}

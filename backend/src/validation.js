@@ -1,5 +1,5 @@
 const validAreas = new Set(['engineering', 'technical', 'operations'])
-const validLanguages = new Set(['en', 'tl', 'ur'])
+const validLanguages = new Set(['en', 'tl', 'ar', 'ur'])
 const fullNamePattern = /^[\p{L}\p{M}]+(?:[ '\u2019-][\p{L}\p{M}]+)*$/u
 const saudiMobilePattern = /^05\d{8}$/
 

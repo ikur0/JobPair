@@ -23,6 +23,7 @@ npm run backend:dev
 ## Languages
 
 - English
+- Arabic
 - Filipino
 - Urdu (including right-to-left layout)
 
