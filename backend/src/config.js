@@ -21,11 +21,24 @@ function trustProxy(value) {
   return value
 }
 
-const mailEnabled = boolean(process.env.MAIL_ENABLED, Boolean(process.env.SMTP_HOST))
+function list(value, fallback = []) {
+  if (!value) return fallback
+  return String(value).split(',').map((item) => item.trim()).filter(Boolean)
+}
 
-export const config = {
+const mailEnabled = boolean(process.env.MAIL_ENABLED, Boolean(process.env.SMTP_HOST))
+const frontendOrigins = list(process.env.FRONTEND_ORIGIN, [
+  'http://localhost:5173',
+  'https://opportunities.seder.sa',
+  'https://sedertravel.sa',
+  'https://www.sedertravel.sa',
+  'https://api.sedertravel.sa',
+])
+
+const config = {
   port: Number(process.env.PORT || 4000),
-  frontendOrigin: process.env.FRONTEND_ORIGIN || 'http://localhost:5173',
+  frontendOrigin: frontendOrigins[0],
+  frontendOrigins,
   trustProxy: trustProxy(process.env.TRUST_PROXY),
   uploadRoot: path.resolve(backendRoot, process.env.UPLOAD_ROOT || './storage/applications'),
   maxFileSize: Number(process.env.MAX_FILE_SIZE_MB || 10) * 1024 * 1024,
@@ -42,6 +55,11 @@ export const config = {
   workiom: {
     webhookUrl: process.env.WORKIOM_WEBHOOK_URL || '',
     timeoutMs: Number(process.env.WORKIOM_TIMEOUT_MS || 10000),
+  },
+  staff: {
+    authSecret: process.env.STAFF_AUTH_SECRET || process.env.DOCUMENT_URL_SECRET || 'dev-staff-auth-secret-change-me',
+    bootstrapEmail: process.env.STAFF_BOOTSTRAP_EMAIL || '',
+    bootstrapPassword: process.env.STAFF_BOOTSTRAP_PASSWORD || '',
   },
   documents: {
     publicApiUrl: (process.env.PUBLIC_API_URL || '').replace(/\/$/, ''),
@@ -60,3 +78,6 @@ export const config = {
     pool: { max: 10, min: 0, idleTimeoutMillis: 30000 },
   },
 }
+
+export { config }
+export default config

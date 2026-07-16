@@ -45,6 +45,18 @@ BEGIN
 END;
 GO
 
+IF COL_LENGTH(N'dbo.Applicants', N'InterviewDecision') IS NULL
+BEGIN
+    ALTER TABLE dbo.Applicants ADD InterviewDecision NVARCHAR(50) NULL;
+END;
+GO
+
+IF COL_LENGTH(N'dbo.Applicants', N'ReassignedPosition') IS NULL
+BEGIN
+    ALTER TABLE dbo.Applicants ADD ReassignedPosition NVARCHAR(200) NULL;
+END;
+GO
+
 IF OBJECT_ID(N'dbo.ApplicantDocuments', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.ApplicantDocuments (
@@ -64,5 +76,43 @@ BEGIN
     );
 
     CREATE INDEX IX_ApplicantDocuments_ApplicantId ON dbo.ApplicantDocuments (ApplicantId);
+END;
+GO
+
+IF OBJECT_ID(N'dbo.StaffUsers', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.StaffUsers (
+        Id UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_StaffUsers PRIMARY KEY,
+        FullName NVARCHAR(200) NOT NULL,
+        Email NVARCHAR(320) NOT NULL CONSTRAINT UQ_StaffUsers_Email UNIQUE,
+        Role NVARCHAR(30) NOT NULL,
+        PasswordHash NVARCHAR(500) NOT NULL,
+        IsActive BIT NOT NULL CONSTRAINT DF_StaffUsers_IsActive DEFAULT 1,
+        CreatedAt DATETIME2(0) NOT NULL CONSTRAINT DF_StaffUsers_CreatedAt DEFAULT SYSUTCDATETIME(),
+        UpdatedAt DATETIME2(0) NOT NULL CONSTRAINT DF_StaffUsers_UpdatedAt DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT CK_StaffUsers_Role CHECK (Role IN (N'admin', N'screener', N'interviewer'))
+    );
+
+    CREATE INDEX IX_StaffUsers_Role ON dbo.StaffUsers (Role);
+END;
+GO
+
+IF OBJECT_ID(N'dbo.ApplicantAuditEvents', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ApplicantAuditEvents (
+        Id UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_ApplicantAuditEvents PRIMARY KEY,
+        ApplicantId UNIQUEIDENTIFIER NOT NULL,
+        StaffUserId UNIQUEIDENTIFIER NOT NULL,
+        FieldName NVARCHAR(80) NOT NULL,
+        OldValue NVARCHAR(500) NULL,
+        NewValue NVARCHAR(500) NULL,
+        CreatedAt DATETIME2(0) NOT NULL CONSTRAINT DF_ApplicantAuditEvents_CreatedAt DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT FK_ApplicantAuditEvents_Applicants
+            FOREIGN KEY (ApplicantId) REFERENCES dbo.Applicants(Id) ON DELETE CASCADE,
+        CONSTRAINT FK_ApplicantAuditEvents_StaffUsers
+            FOREIGN KEY (StaffUserId) REFERENCES dbo.StaffUsers(Id)
+    );
+
+    CREATE INDEX IX_ApplicantAuditEvents_ApplicantId ON dbo.ApplicantAuditEvents (ApplicantId, CreatedAt DESC);
 END;
 GO

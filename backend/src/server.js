@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { randomUUID } from 'node:crypto'
+import { createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto'
 import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
@@ -12,15 +12,105 @@ import { applicationUpload, UnsupportedFileTypeError } from './upload.js'
 import { validateApplication } from './validation.js'
 import { sendApplicationConfirmation } from './mailer.js'
 import { sendApplicationToWorkiom } from './workiom.js'
-import { createDocumentUrls, hasValidDocumentSignature } from './documentUrls.js'
+import { createDocumentUrl, createDocumentUrls, hasValidDocumentSignature } from './documentUrls.js'
 
 const app = express()
+const allowedFrontendOrigins = Array.isArray(config.frontendOrigins)
+  ? config.frontendOrigins
+  : String(config.frontendOrigin || '').split(',').map((origin) => origin.trim()).filter(Boolean)
 
 app.disable('x-powered-by')
 app.set('trust proxy', config.trustProxy)
 app.use(helmet())
-app.use(cors({ origin: config.frontendOrigin, methods: ['GET', 'POST'] }))
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedFrontendOrigins.includes(origin)) return callback(null, true)
+    return callback(new Error(`Origin not allowed by CORS: ${origin}`))
+  },
+  methods: ['GET', 'POST', 'PATCH'],
+}))
 app.use(express.json({ limit: '100kb' }))
+
+const staffRoles = new Set(['admin', 'screener', 'interviewer'])
+const allowedStatuses = new Set(['New', 'Screening', 'Interview', 'On Hold', 'Hired', 'Rejected', 'new'])
+const allowedInterviewDecisions = new Set(['Grade A', 'Grade B', 'Back Up', 'Reject', 'Re-Assigned New Position'])
+
+function normalizeEmail(value) {
+  return String(value || '').trim().toLowerCase()
+}
+
+function hashPassword(password) {
+  const salt = randomBytes(16).toString('base64url')
+  const hash = scryptSync(password, salt, 64).toString('base64url')
+  return `scrypt$${salt}$${hash}`
+}
+
+function verifyPassword(password, storedHash) {
+  const [scheme, salt, expected] = String(storedHash || '').split('$')
+  if (scheme !== 'scrypt' || !salt || !expected) return false
+  const actual = scryptSync(password, salt, 64)
+  const expectedBuffer = Buffer.from(expected, 'base64url')
+  return actual.length === expectedBuffer.length && timingSafeEqual(actual, expectedBuffer)
+}
+
+function signStaffToken(user) {
+  const payload = Buffer.from(JSON.stringify({
+    sub: user.id,
+    email: user.email,
+    role: user.role,
+    exp: Math.floor(Date.now() / 1000) + (8 * 60 * 60),
+  })).toString('base64url')
+  const signature = createHmac('sha256', config.staff.authSecret).update(payload).digest('base64url')
+  return `${payload}.${signature}`
+}
+
+function verifyStaffToken(token) {
+  const [payload, signature] = String(token || '').split('.')
+  if (!payload || !signature) return null
+  const expected = createHmac('sha256', config.staff.authSecret).update(payload).digest('base64url')
+  const actualBuffer = Buffer.from(signature)
+  const expectedBuffer = Buffer.from(expected)
+  if (actualBuffer.length !== expectedBuffer.length || !timingSafeEqual(actualBuffer, expectedBuffer)) return null
+  const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'))
+  if (!claims.exp || claims.exp < Math.floor(Date.now() / 1000)) return null
+  return claims
+}
+
+async function requireStaff(req, res, next) {
+  try {
+    const auth = req.get('authorization') || ''
+    const claims = verifyStaffToken(auth.startsWith('Bearer ') ? auth.slice(7) : '')
+    if (!claims) return res.status(401).json({ message: 'Sign in is required.' })
+
+    const pool = await getPool()
+    const result = await pool.request()
+      .input('id', sql.UniqueIdentifier, claims.sub)
+      .query(`
+        SELECT Id, FullName, Email, Role
+        FROM dbo.StaffUsers
+        WHERE Id = @id AND IsActive = 1
+      `)
+
+    const user = result.recordset[0]
+    if (!user) return res.status(401).json({ message: 'Sign in is required.' })
+    req.staff = {
+      id: user.Id,
+      fullName: user.FullName,
+      email: user.Email,
+      role: user.Role,
+    }
+    return next()
+  } catch (error) {
+    return next(error)
+  }
+}
+
+function requireRole(...roles) {
+  return (req, res, next) => {
+    if (!roles.includes(req.staff?.role)) return res.status(403).json({ message: 'You do not have permission for this action.' })
+    return next()
+  }
+}
 
 app.get('/api/documents/:applicationId/:filename', async (req, res, next) => {
   const { applicationId, filename } = req.params
@@ -54,6 +144,380 @@ app.get('/api/health', async (_req, res, next) => {
     next(error)
   }
 })
+
+app.post('/api/staff/login', async (req, res, next) => {
+  try {
+    const email = normalizeEmail(req.body.email)
+    const password = String(req.body.password || '')
+    const requestedRole = String(req.body.role || '').trim().toLowerCase()
+
+    if (!email || !password || !staffRoles.has(requestedRole)) {
+      return res.status(422).json({ message: 'Enter a valid staff login.' })
+    }
+
+    const pool = await getPool()
+    const result = await pool.request()
+      .input('email', sql.NVarChar(320), email)
+      .query(`
+        SELECT Id, FullName, Email, Role, PasswordHash
+        FROM dbo.StaffUsers
+        WHERE Email = @email AND IsActive = 1
+      `)
+
+    const user = result.recordset[0]
+    if (!user || user.Role !== requestedRole || !verifyPassword(password, user.PasswordHash)) {
+      return res.status(401).json({ message: 'Invalid email, password, or account type.' })
+    }
+
+    const staffUser = { id: user.Id, fullName: user.FullName, email: user.Email, role: user.Role }
+    res.json({ token: signStaffToken(staffUser), user: staffUser })
+  } catch (error) {
+    next(error)
+  }
+})
+
+app.post('/api/staff/users', requireStaff, requireRole('admin'), async (req, res, next) => {
+  try {
+    const fullName = String(req.body.fullName || '').trim()
+    const email = normalizeEmail(req.body.email)
+    const role = String(req.body.role || '').trim().toLowerCase()
+    const password = String(req.body.password || '')
+
+    if (fullName.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !staffRoles.has(role) || password.length < 8) {
+      return res.status(422).json({ message: 'Enter a name, email, role, and password of at least 8 characters.' })
+    }
+
+    const id = randomUUID()
+    const pool = await getPool()
+    await pool.request()
+      .input('id', sql.UniqueIdentifier, id)
+      .input('fullName', sql.NVarChar(200), fullName)
+      .input('email', sql.NVarChar(320), email)
+      .input('role', sql.NVarChar(30), role)
+      .input('passwordHash', sql.NVarChar(500), hashPassword(password))
+      .query(`
+        INSERT INTO dbo.StaffUsers (Id, FullName, Email, Role, PasswordHash)
+        VALUES (@id, @fullName, @email, @role, @passwordHash)
+      `)
+
+    res.status(201).json({ user: { id, fullName, email, role } })
+  } catch (error) {
+    if (error.number === 2627 || error.number === 2601) return res.status(409).json({ message: 'A user with this email already exists.' })
+    next(error)
+  }
+})
+
+app.get('/api/staff/users', requireStaff, requireRole('admin'), async (req, res, next) => {
+  try {
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1)
+    const pageSize = Math.min(50, Math.max(10, Number.parseInt(req.query.pageSize, 10) || 20))
+    const offset = (page - 1) * pageSize
+    const pool = await getPool()
+
+    const result = await pool.request()
+      .input('offset', sql.Int, offset)
+      .input('pageSize', sql.Int, pageSize)
+      .query(`
+        SELECT COUNT(*) OVER() AS totalCount,
+          Id AS id,
+          FullName AS fullName,
+          Email AS email,
+          Role AS role,
+          IsActive AS isActive,
+          CreatedAt AS createdAt,
+          UpdatedAt AS updatedAt
+        FROM dbo.StaffUsers
+        ORDER BY CreatedAt DESC
+        OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY
+      `)
+
+    const total = result.recordset[0]?.totalCount || 0
+    const users = result.recordset.map(({ totalCount, ...user }) => user)
+    res.json({ users, page, pageSize, total, totalPages: Math.max(1, Math.ceil(total / pageSize)) })
+  } catch (error) {
+    next(error)
+  }
+})
+
+function applicantSelect() {
+  return `
+    SELECT
+      Id AS id,
+      ApplicationReference AS reference,
+      OpportunityArea AS area,
+      Position AS position,
+      FullName AS name,
+      Mobile AS mobile,
+      Email AS email,
+      CurrentSalary AS currentSalary,
+      ExpectedSalary AS expectedSalary,
+      Status AS status,
+      InterviewDecision AS interviewDecision,
+      ReassignedPosition AS reassignedPosition,
+      PreferredLanguage AS preferredLanguage,
+      CreatedAt AS submittedAt,
+      UpdatedAt AS updatedAt
+    FROM dbo.Applicants
+  `
+}
+
+async function loadApplicantDocuments(pool, applicantId) {
+  const result = await pool.request()
+    .input('applicantId', sql.UniqueIdentifier, applicantId)
+    .query(`
+      SELECT
+        Id AS id,
+        DocumentType AS type,
+        OriginalFileName AS originalName,
+        StoredFileName AS storedName,
+        MimeType AS mimeType,
+        FileSizeBytes AS size,
+        CreatedAt AS uploadedAt
+      FROM dbo.ApplicantDocuments
+      WHERE ApplicantId = @applicantId
+      ORDER BY CreatedAt ASC
+    `)
+
+  return result.recordset.reduce((groups, document) => {
+    const item = {
+      ...document,
+      url: createDocumentUrl(applicantId, document.storedName),
+    }
+    return {
+      ...groups,
+      [document.type]: [...(groups[document.type] || []), item],
+    }
+  }, { cv: [], iqama: [], licenses: [] })
+}
+
+app.get('/api/staff/applicants', requireStaff, async (req, res, next) => {
+  try {
+    const query = String(req.query.query || '').trim()
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1)
+    const pageSize = Math.min(50, Math.max(10, Number.parseInt(req.query.pageSize, 10) || 20))
+    const offset = (page - 1) * pageSize
+    const pool = await getPool()
+    const request = pool.request()
+      .input('offset', sql.Int, offset)
+      .input('pageSize', sql.Int, pageSize)
+    let where = ''
+
+    if (query) {
+      request.input('query', sql.NVarChar(260), `%${query}%`)
+      where = `
+        WHERE ApplicationReference LIKE @query
+          OR FullName LIKE @query
+          OR Email LIKE @query
+          OR Mobile LIKE @query
+          OR Position LIKE @query
+      `
+    }
+
+    const result = await request.query(`
+      SELECT COUNT(*) OVER() AS totalCount, *
+      FROM (${applicantSelect()} ${where}) AS Applicants
+      ORDER BY submittedAt DESC
+      OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY
+    `)
+
+    const total = result.recordset[0]?.totalCount || 0
+    const applicants = result.recordset.map(({ totalCount, ...applicant }) => applicant)
+    res.json({ applicants, page, pageSize, total, totalPages: Math.max(1, Math.ceil(total / pageSize)) })
+  } catch (error) {
+    next(error)
+  }
+})
+
+app.get('/api/staff/applicants/:id', requireStaff, async (req, res, next) => {
+  try {
+    const pool = await getPool()
+    const result = await pool.request()
+      .input('id', sql.UniqueIdentifier, req.params.id)
+      .query(`${applicantSelect()} WHERE Id = @id`)
+
+    const applicant = result.recordset[0]
+    if (!applicant) return res.status(404).json({ message: 'Applicant not found.' })
+    applicant.documents = await loadApplicantDocuments(pool, req.params.id)
+    res.json({ applicant })
+  } catch (error) {
+    next(error)
+  }
+})
+
+app.patch('/api/staff/applicants/:id', requireStaff, async (req, res, next) => {
+  try {
+    const updates = []
+    const pool = await getPool()
+    const currentResult = await pool.request()
+      .input('id', sql.UniqueIdentifier, req.params.id)
+      .query(`${applicantSelect()} WHERE Id = @id`)
+
+    const current = currentResult.recordset[0]
+    if (!current) return res.status(404).json({ message: 'Applicant not found.' })
+
+    if (Object.hasOwn(req.body, 'status')) {
+      if (!['screener', 'admin'].includes(req.staff.role)) return res.status(403).json({ message: 'Only Screeners and Admins can change status.' })
+      const status = String(req.body.status || '').trim()
+      if (!allowedStatuses.has(status)) return res.status(422).json({ message: 'Choose a valid status.' })
+      updates.push({ field: 'Status', apiField: 'status', value: status, type: sql.NVarChar(30), oldValue: current.status })
+    }
+
+    if (Object.hasOwn(req.body, 'expectedSalary')) {
+      if (!['screener', 'admin'].includes(req.staff.role)) return res.status(403).json({ message: 'Only Screeners and Admins can change expected salary.' })
+      const expectedSalary = Number(req.body.expectedSalary)
+      if (!Number.isFinite(expectedSalary) || expectedSalary <= 0) return res.status(422).json({ message: 'Enter a valid expected salary.' })
+      updates.push({ field: 'ExpectedSalary', apiField: 'expectedSalary', value: expectedSalary, type: sql.Decimal(12, 2), oldValue: current.expectedSalary })
+    }
+
+    if (Object.hasOwn(req.body, 'interviewDecision')) {
+      if (!['interviewer', 'admin'].includes(req.staff.role)) return res.status(403).json({ message: 'Only Interviewers and Admins can change interview decisions.' })
+      const interviewDecision = String(req.body.interviewDecision || '').trim()
+      if (!allowedInterviewDecisions.has(interviewDecision)) return res.status(422).json({ message: 'Choose a valid interview decision.' })
+      updates.push({ field: 'InterviewDecision', apiField: 'interviewDecision', value: interviewDecision, type: sql.NVarChar(50), oldValue: current.interviewDecision })
+    }
+
+    if (Object.hasOwn(req.body, 'reassignedPosition')) {
+      if (req.staff.role !== 'admin') return res.status(403).json({ message: 'Only Admins can change reassigned position.' })
+      const reassignedPosition = String(req.body.reassignedPosition || '').trim()
+      updates.push({ field: 'ReassignedPosition', apiField: 'reassignedPosition', value: reassignedPosition || null, type: sql.NVarChar(200), oldValue: current.reassignedPosition })
+    }
+
+    if (!updates.length) return res.status(422).json({ message: 'No supported applicant changes were provided.' })
+
+    const transaction = new sql.Transaction(pool)
+    await transaction.begin()
+    try {
+      const updateRequest = new sql.Request(transaction)
+        .input('id', sql.UniqueIdentifier, req.params.id)
+      const setSql = updates.map((update, index) => {
+        updateRequest.input(`value${index}`, update.type, update.value)
+        return `${update.field} = @value${index}`
+      }).join(', ')
+
+      await updateRequest.query(`
+        UPDATE dbo.Applicants
+        SET ${setSql}, UpdatedAt = SYSUTCDATETIME()
+        WHERE Id = @id
+      `)
+
+      for (const update of updates) {
+        await new sql.Request(transaction)
+          .input('id', sql.UniqueIdentifier, randomUUID())
+          .input('applicantId', sql.UniqueIdentifier, req.params.id)
+          .input('staffUserId', sql.UniqueIdentifier, req.staff.id)
+          .input('fieldName', sql.NVarChar(80), update.apiField)
+          .input('oldValue', sql.NVarChar(500), update.oldValue == null ? null : String(update.oldValue))
+          .input('newValue', sql.NVarChar(500), update.value == null ? null : String(update.value))
+          .query(`
+            INSERT INTO dbo.ApplicantAuditEvents (Id, ApplicantId, StaffUserId, FieldName, OldValue, NewValue)
+            VALUES (@id, @applicantId, @staffUserId, @fieldName, @oldValue, @newValue)
+          `)
+      }
+
+      await transaction.commit()
+    } catch (error) {
+      await transaction.rollback().catch(() => {})
+      throw error
+    }
+
+    const updatedResult = await pool.request()
+      .input('id', sql.UniqueIdentifier, req.params.id)
+      .query(`${applicantSelect()} WHERE Id = @id`)
+    const applicant = updatedResult.recordset[0]
+    applicant.documents = await loadApplicantDocuments(pool, req.params.id)
+    res.json({ applicant })
+  } catch (error) {
+    next(error)
+  }
+})
+
+async function ensureBootstrapStaffUser() {
+  if (!config.staff.bootstrapEmail || !config.staff.bootstrapPassword) {
+    console.warn('Staff bootstrap user was skipped: STAFF_BOOTSTRAP_EMAIL and STAFF_BOOTSTRAP_PASSWORD are not set.')
+    return
+  }
+
+  const email = normalizeEmail(config.staff.bootstrapEmail)
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || config.staff.bootstrapPassword.length < 8) {
+    console.warn('Staff bootstrap user was skipped: STAFF_BOOTSTRAP_EMAIL or STAFF_BOOTSTRAP_PASSWORD is invalid.')
+    return
+  }
+
+  try {
+    const pool = await getPool()
+    const existing = await pool.request()
+      .input('email', sql.NVarChar(320), email)
+      .query('SELECT Id FROM dbo.StaffUsers WHERE Email = @email')
+
+    if (existing.recordset.length) return
+
+    await pool.request()
+      .input('id', sql.UniqueIdentifier, randomUUID())
+      .input('fullName', sql.NVarChar(200), 'System Admin')
+      .input('email', sql.NVarChar(320), email)
+      .input('role', sql.NVarChar(30), 'admin')
+      .input('passwordHash', sql.NVarChar(500), hashPassword(config.staff.bootstrapPassword))
+      .query(`
+        INSERT INTO dbo.StaffUsers (Id, FullName, Email, Role, PasswordHash)
+        VALUES (@id, @fullName, @email, @role, @passwordHash)
+      `)
+
+    console.log(`Created bootstrap Admin user: ${email}`)
+  } catch (error) {
+    console.warn('Staff bootstrap user could not be created. Run backend/sql/init.sql and restart the API.', error.message)
+  }
+}
+
+async function ensureStaffSchema() {
+  const pool = await getPool()
+  await pool.request().query(`
+    IF COL_LENGTH(N'dbo.Applicants', N'InterviewDecision') IS NULL
+    BEGIN
+      ALTER TABLE dbo.Applicants ADD InterviewDecision NVARCHAR(50) NULL;
+    END;
+
+    IF COL_LENGTH(N'dbo.Applicants', N'ReassignedPosition') IS NULL
+    BEGIN
+      ALTER TABLE dbo.Applicants ADD ReassignedPosition NVARCHAR(200) NULL;
+    END;
+
+    IF OBJECT_ID(N'dbo.StaffUsers', N'U') IS NULL
+    BEGIN
+      CREATE TABLE dbo.StaffUsers (
+        Id UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_StaffUsers PRIMARY KEY,
+        FullName NVARCHAR(200) NOT NULL,
+        Email NVARCHAR(320) NOT NULL CONSTRAINT UQ_StaffUsers_Email UNIQUE,
+        Role NVARCHAR(30) NOT NULL,
+        PasswordHash NVARCHAR(500) NOT NULL,
+        IsActive BIT NOT NULL CONSTRAINT DF_StaffUsers_IsActive DEFAULT 1,
+        CreatedAt DATETIME2(0) NOT NULL CONSTRAINT DF_StaffUsers_CreatedAt DEFAULT SYSUTCDATETIME(),
+        UpdatedAt DATETIME2(0) NOT NULL CONSTRAINT DF_StaffUsers_UpdatedAt DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT CK_StaffUsers_Role CHECK (Role IN (N'admin', N'screener', N'interviewer'))
+      );
+
+      CREATE INDEX IX_StaffUsers_Role ON dbo.StaffUsers (Role);
+    END;
+
+    IF OBJECT_ID(N'dbo.ApplicantAuditEvents', N'U') IS NULL
+    BEGIN
+      CREATE TABLE dbo.ApplicantAuditEvents (
+        Id UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_ApplicantAuditEvents PRIMARY KEY,
+        ApplicantId UNIQUEIDENTIFIER NOT NULL,
+        StaffUserId UNIQUEIDENTIFIER NOT NULL,
+        FieldName NVARCHAR(80) NOT NULL,
+        OldValue NVARCHAR(500) NULL,
+        NewValue NVARCHAR(500) NULL,
+        CreatedAt DATETIME2(0) NOT NULL CONSTRAINT DF_ApplicantAuditEvents_CreatedAt DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT FK_ApplicantAuditEvents_Applicants
+          FOREIGN KEY (ApplicantId) REFERENCES dbo.Applicants(Id) ON DELETE CASCADE,
+        CONSTRAINT FK_ApplicantAuditEvents_StaffUsers
+          FOREIGN KEY (StaffUserId) REFERENCES dbo.StaffUsers(Id)
+      );
+
+      CREATE INDEX IX_ApplicantAuditEvents_ApplicantId ON dbo.ApplicantAuditEvents (ApplicantId, CreatedAt DESC);
+    END;
+  `)
+}
 
 const applicationLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
@@ -170,6 +634,8 @@ app.use(async (error, req, res, _next) => {
 })
 
 await fs.mkdir(config.uploadRoot, { recursive: true })
+await ensureStaffSchema()
+await ensureBootstrapStaffUser()
 app.listen(config.port, () => {
   console.log(`Job opportunities API listening on http://localhost:${config.port}`)
 })

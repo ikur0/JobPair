@@ -6,7 +6,7 @@ import {
 } from 'lucide-react'
 import sederLogo from './assets/seder-logo.png'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000'
+const API_URL = import.meta.env.VITE_API_URL || 'https://api.sedertravel.sa'
 const VENUE_MAP_URL = 'https://maps.app.goo.gl/9XNuysixvtCxacM56?g_st=ic'
 const MAX_FILE_SIZE = 10 * 1024 * 1024
 const MAX_LICENSE_FILES = 10
@@ -226,7 +226,385 @@ function FileField({ label, value, onChange, onInvalid, required, error, t, acce
 
 const emptyForm = { area: '', role: '', name: '', mobile: '05', email: '', currentSalary: '', expectedSalary: '', cv: null, iqama: null, licenses: [], consent: false }
 
-export default function App() {
+const staffRoleLabels = {
+  admin: 'Admin',
+  screener: 'Screener',
+  interviewer: 'Interviewer',
+}
+
+const statusOptions = ['New', 'Screening', 'Interview', 'On Hold', 'Hired', 'Rejected']
+const decisionOptions = ['Grade A', 'Grade B', 'Back Up', 'Reject', 'Re-Assigned New Position']
+
+function getLoginProfileId(route = getRoute()) {
+  const match = route.match(/^\/login\/([^/]+)$/)
+  return match ? decodeURIComponent(match[1]) : ''
+}
+
+function pushAppRoute(path) {
+  window.history.pushState({}, '', path)
+  window.dispatchEvent(new Event('popstate'))
+}
+
+function formatFileSize(size) {
+  const bytes = Number(size || 0)
+  if (!bytes) return 'File'
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+}
+
+function StaffDashboard({ user, onSignOut, initialProfileId }) {
+  const [query, setQuery] = useState('')
+  const [applicants, setApplicants] = useState([])
+  const [selectedId, setSelectedId] = useState('')
+  const [selectedApplicant, setSelectedApplicant] = useState(null)
+  const [isLoading, setIsLoading] = useState(false)
+  const [dashboardError, setDashboardError] = useState('')
+  const [addUserOpen, setAddUserOpen] = useState(false)
+  const [newUser, setNewUser] = useState({ fullName: '', email: '', role: 'screener', password: '' })
+  const [userMessage, setUserMessage] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const loadApplicants = async () => {
+      setIsLoading(true)
+      setDashboardError('')
+      try {
+        const params = new URLSearchParams()
+        if (query.trim()) params.set('query', query.trim())
+        const response = await fetch(`${API_URL}/api/staff/applicants?${params.toString()}`, {
+          headers: { Authorization: `Bearer ${user.token}` },
+          signal: controller.signal,
+        })
+        const result = await response.json().catch(() => ({}))
+        if (!response.ok) throw new Error(result.message || 'Could not load applicants.')
+        setApplicants(result.applicants || [])
+      } catch (error) {
+        if (error.name !== 'AbortError') setDashboardError(error.message)
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false)
+      }
+    }
+    loadApplicants()
+    return () => controller.abort()
+  }, [query, user.token])
+
+  const openApplicant = async (id, { push = true } = {}) => {
+    setSelectedId(id)
+    setDashboardError('')
+    if (push) pushAppRoute(`/login/${encodeURIComponent(id)}`)
+    try {
+      const response = await fetch(`${API_URL}/api/staff/applicants/${id}`, { headers: { Authorization: `Bearer ${user.token}` } })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(result.message || 'Could not open applicant.')
+      setSelectedApplicant(result.applicant)
+    } catch (error) {
+      setDashboardError(error.message)
+    }
+  }
+
+  useEffect(() => {
+    if (initialProfileId) openApplicant(initialProfileId, { push: false })
+  }, [initialProfileId])
+
+  const updateApplicant = async (id, changes) => {
+    setDashboardError('')
+    const response = await fetch(`${API_URL}/api/staff/applicants/${id}`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${user.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(changes),
+    })
+    const result = await response.json().catch(() => ({}))
+    if (!response.ok) {
+      setDashboardError(result.message || 'Could not update applicant.')
+      return
+    }
+    setSelectedApplicant(result.applicant)
+    setApplicants((current) => current.map((applicant) => applicant.id === id ? result.applicant : applicant))
+  }
+
+  const createStaffUser = async (event) => {
+    event.preventDefault()
+    setDashboardError('')
+    setUserMessage('')
+    const response = await fetch(`${API_URL}/api/staff/users`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${user.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(newUser),
+    })
+    const result = await response.json().catch(() => ({}))
+    if (!response.ok) {
+      setDashboardError(result.message || 'Could not add user.')
+      return
+    }
+    setUserMessage(`Created ${staffRoleLabels[result.user.role]} user ${result.user.email}.`)
+    setNewUser({ fullName: '', email: '', role: 'screener', password: '' })
+    setAddUserOpen(false)
+  }
+
+  return <div className="app-shell flex min-h-screen min-h-[100dvh] flex-col">
+    <header className="motion-header relative z-10 border-b border-white/10 bg-forest-950/35 backdrop-blur-xl">
+      <div className="mx-auto flex h-20 max-w-6xl items-center justify-between px-5 sm:px-8">
+        <Brand />
+        <div className="flex items-center gap-3">
+          <span className="hidden text-sm font-semibold text-white/75 sm:block">{staffRoleLabels[user.role]}</span>
+          <button type="button" onClick={() => { pushAppRoute('/login'); onSignOut() }} className="h-10 rounded-xl border border-white/20 bg-white/10 px-3 text-sm font-semibold text-white transition hover:border-white/40 hover:bg-white/15">Sign out</button>
+        </div>
+      </div>
+    </header>
+    <main className="relative z-[1] mx-auto grid w-full max-w-6xl flex-1 gap-6 px-5 py-8 sm:px-8 lg:grid-cols-[0.9fr_1.35fr]">
+      <section className="motion-card rounded-3xl border border-white/80 bg-white/95 p-5 shadow-[0_28px_80px_rgba(18,21,62,0.28)] sm:p-7">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.13em] text-forest-700">Private workspace</p>
+            <h1 className="mt-2 text-2xl font-bold tracking-[-0.025em] text-slate-900">Search applicants</h1>
+          </div>
+          {user.role === 'admin' && <button type="button" onClick={() => setAddUserOpen((open) => !open)} className="shrink-0 rounded-xl bg-forest-800 px-4 py-2 text-sm font-bold text-white transition hover:bg-forest-900">Add User</button>}
+        </div>
+        {addUserOpen && <form onSubmit={createStaffUser} className="mt-5 grid gap-4 rounded-2xl bg-slate-50 p-4">
+          <Field label="Full name" required>
+            <input className="field-input" value={newUser.fullName} onChange={(event) => setNewUser((current) => ({ ...current, fullName: event.target.value }))} placeholder="Staff name" />
+          </Field>
+          <Field label="Email address" required>
+            <input className="field-input" type="email" value={newUser.email} onChange={(event) => setNewUser((current) => ({ ...current, email: event.target.value }))} placeholder="staff@example.com" />
+          </Field>
+          <Field label="Role" required>
+            <div className="relative">
+              <select value={newUser.role} onChange={(event) => setNewUser((current) => ({ ...current, role: event.target.value }))} className="field-input appearance-none pe-11">
+                <option value="admin">Admin</option>
+                <option value="screener">Screener</option>
+                <option value="interviewer">Interviewer</option>
+              </select>
+              <ChevronDown size={17} className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-slate-400" />
+            </div>
+          </Field>
+          <Field label="Temporary password" required>
+            <input className="field-input" type="password" value={newUser.password} onChange={(event) => setNewUser((current) => ({ ...current, password: event.target.value }))} placeholder="At least 8 characters" />
+          </Field>
+          <button type="submit" className="h-11 rounded-xl bg-forest-800 px-4 text-sm font-bold text-white transition hover:bg-forest-900">Create user</button>
+        </form>}
+        {userMessage && <p className="mt-4 rounded-xl bg-forest-50 px-4 py-3 text-sm font-semibold text-forest-800">{userMessage}</p>}
+        <div className="mt-6">
+          <Field label="Applicant search">
+            <input className="field-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name, reference, position, email, mobile" autoFocus />
+          </Field>
+        </div>
+        <div className="mt-5 grid gap-3">
+          {dashboardError && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{dashboardError}</p>}
+          {isLoading && <p className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">Loading applicants...</p>}
+          {!isLoading && applicants.map((applicant) => {
+            const selected = selectedId === applicant.id
+            return <button key={applicant.id} type="button" onClick={() => openApplicant(applicant.id)} className={`rounded-2xl border p-4 text-start transition ${selected ? 'border-forest-600 bg-forest-50 ring-1 ring-forest-600' : 'bg-white hover:border-forest-300 hover:bg-forest-50/30'}`}>
+              <span className="flex items-start justify-between gap-3">
+                <span>
+                  <span className="block font-semibold text-slate-900">{applicant.name}</span>
+                  <span className="mt-1 block text-xs text-slate-500">{applicant.reference} · {applicant.position}</span>
+                </span>
+                <span className="rounded-full bg-sand-100 px-2.5 py-1 text-xs font-semibold text-forest-800">{applicant.status}</span>
+              </span>
+            </button>
+          })}
+          {!isLoading && !applicants.length && <p className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">No matching applicants found.</p>}
+        </div>
+      </section>
+      <ApplicantProfile applicant={selectedApplicant} role={user.role} onUpdate={updateApplicant} />
+    </main>
+  </div>
+}
+
+function ApplicantProfile({ applicant, role, onUpdate }) {
+  if (!applicant) {
+    return <section className="motion-card grid min-h-[420px] place-items-center rounded-3xl border border-white/80 bg-white/95 p-8 text-center shadow-[0_28px_80px_rgba(18,21,62,0.28)]">
+      <div>
+        <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-forest-50 text-forest-700"><UserRound size={25} /></span>
+        <h2 className="mt-5 text-2xl font-bold tracking-[-0.025em] text-slate-900">Applicant profile</h2>
+        <p className="mt-2 max-w-sm text-sm leading-6 text-slate-500">Search for an applicant and click a matching result to open the profile.</p>
+      </div>
+    </section>
+  }
+
+  const canEditStatus = role === 'screener' || role === 'admin'
+  const canEditSalary = role === 'screener' || role === 'admin'
+  const canEditDecision = role === 'interviewer' || role === 'admin'
+  const documents = applicant.documents || { cv: [], iqama: [], licenses: [] }
+
+  return <section className="motion-card rounded-3xl border border-white/80 bg-white/95 p-5 shadow-[0_28px_80px_rgba(18,21,62,0.28)] sm:p-7">
+    <div className="flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-start sm:justify-between">
+      <div>
+        <p className="text-xs font-bold uppercase tracking-[0.13em] text-forest-700">{applicant.reference}</p>
+        <h2 className="mt-2 text-3xl font-bold tracking-[-0.035em] text-slate-900">{applicant.name}</h2>
+        <p className="mt-2 text-sm text-slate-500">{applicant.area} · {applicant.position}</p>
+      </div>
+      <span className="w-fit rounded-full bg-forest-50 px-3 py-1.5 text-sm font-semibold text-forest-800">{applicant.status}</span>
+    </div>
+    <div className="mt-6 grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
+        <ProfileItem label="Email" value={applicant.email} />
+        <ProfileItem label="Mobile" value={applicant.mobile} />
+        <ProfileItem label="Current salary" value={`${applicant.currentSalary || 0} SAR`} />
+        <ProfileItem label="Expected salary" value={`${applicant.expectedSalary || 0} SAR`} />
+      </div>
+      <div className="rounded-2xl bg-slate-50 p-4">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-sm font-bold uppercase tracking-[0.11em] text-slate-500">Documents</h3>
+          <Paperclip size={17} className="text-forest-700" />
+        </div>
+        <div className="mt-4 grid gap-4">
+          <DocumentGroup title="CV" documents={documents.cv} emptyText="No CV attached" />
+          <DocumentGroup title="Iqama" documents={documents.iqama} emptyText="No Iqama copy attached" />
+          <DocumentGroup title="Licenses & certificates" documents={documents.licenses} emptyText="No related documents attached" />
+        </div>
+      </div>
+    </div>
+    <div className="mt-7 grid gap-5">
+      {canEditStatus && <Field label="Status">
+        <div className="relative">
+          <select value={applicant.status} onChange={(event) => onUpdate(applicant.id, { status: event.target.value })} className="field-input appearance-none pe-11">
+            {statusOptions.map((status) => <option key={status} value={status}>{status}</option>)}
+          </select>
+          <ChevronDown size={17} className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-slate-400" />
+        </div>
+      </Field>}
+      {canEditSalary && <Field label="Expected salary">
+        <div className="relative">
+          <input className="field-input pe-14" value={applicant.expectedSalary || ''} onChange={(event) => onUpdate(applicant.id, { expectedSalary: sanitizeSalary(event.target.value) })} inputMode="decimal" />
+          <span className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">SAR</span>
+        </div>
+      </Field>}
+      {canEditDecision && <Field label="Interview decision">
+        <div className="grid gap-2 sm:grid-cols-2">
+          {decisionOptions.map((decision) => (
+            <button key={decision} type="button" onClick={() => onUpdate(applicant.id, { interviewDecision: decision })} className={`min-h-11 rounded-xl border px-4 text-sm font-bold transition ${applicant.interviewDecision === decision ? 'border-forest-700 bg-forest-800 text-white' : 'bg-white text-slate-700 hover:border-forest-300 hover:bg-forest-50'}`}>{decision}</button>
+          ))}
+        </div>
+      </Field>}
+      {applicant.interviewDecision && <p className="rounded-xl bg-sand-100 px-4 py-3 text-sm font-semibold text-forest-900">Current decision: {applicant.interviewDecision}</p>}
+    </div>
+  </section>
+}
+
+function ProfileItem({ label, value }) {
+  return <div className="rounded-2xl bg-slate-50 p-4">
+    <span className="block text-xs font-bold uppercase tracking-[0.11em] text-slate-400">{label}</span>
+    <span className="mt-2 block break-words text-sm font-semibold text-slate-900">{value}</span>
+  </div>
+}
+
+function DocumentGroup({ title, documents, emptyText }) {
+  return <div>
+    <p className="text-xs font-bold uppercase tracking-[0.11em] text-slate-400">{title}</p>
+    <div className="mt-2 grid gap-2">
+      {documents?.length ? documents.map((document) => <a key={document.id} href={document.url} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-between gap-3 rounded-xl border bg-white px-3 py-2 text-sm transition hover:border-forest-300 hover:bg-forest-50">
+        <span className="flex min-w-0 items-center gap-3">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-forest-50 text-forest-700"><FileCheck2 size={17} /></span>
+          <span className="min-w-0">
+            <span className="block truncate font-semibold text-slate-800">{document.originalName}</span>
+            <span className="mt-0.5 block text-xs text-slate-500">{formatFileSize(document.size)}</span>
+          </span>
+        </span>
+        <span className="shrink-0 text-xs font-bold text-forest-700">View</span>
+      </a>) : <p className="rounded-xl border border-dashed bg-white px-3 py-3 text-sm text-slate-400">{emptyText}</p>}
+    </div>
+  </div>
+}
+
+function LoginPage({ route }) {
+  const [credentials, setCredentials] = useState({ email: '', password: '', role: 'admin' })
+  const [error, setError] = useState('')
+  const [user, setUser] = useState(null)
+  const [isSigningIn, setIsSigningIn] = useState(false)
+
+  useEffect(() => {
+    document.documentElement.lang = 'en'
+    document.documentElement.dir = 'ltr'
+  }, [])
+
+  const update = (key, value) => {
+    setCredentials((current) => ({ ...current, [key]: value }))
+    setError('')
+  }
+
+  const submit = async (event) => {
+    event.preventDefault()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(credentials.email) || !credentials.password) {
+      setError('Enter your staff email and password.')
+      return
+    }
+    setIsSigningIn(true)
+    setError('')
+    try {
+      const response = await fetch(`${API_URL}/api/staff/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(credentials),
+      })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        setError(result.message || 'Unable to sign in.')
+        return
+      }
+      setUser({ ...result.user, token: result.token })
+    } catch (signInError) {
+      console.error(signInError)
+      setError('Unable to sign in. Please check the API connection.')
+    } finally {
+      setIsSigningIn(false)
+    }
+  }
+
+  if (user) return <StaffDashboard user={user} onSignOut={() => setUser(null)} initialProfileId={getLoginProfileId(route)} />
+
+  return <div className="app-shell flex min-h-screen min-h-[100dvh] flex-col">
+    <header className="motion-header relative z-10 border-b border-white/10 bg-forest-950/35 backdrop-blur-xl">
+      <div className="mx-auto flex h-20 max-w-6xl items-center px-5 sm:px-8"><Brand /></div>
+    </header>
+    <main className="relative z-[1] mx-auto grid w-full max-w-6xl flex-1 items-center gap-10 px-5 py-10 sm:px-8 lg:grid-cols-[0.9fr_1.1fr]">
+      <section className="motion-intro max-w-xl">
+        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.13em] text-white/90 backdrop-blur-sm">
+          <span className="h-2 w-2 rounded-full bg-white" aria-hidden="true" /> Staff access
+        </div>
+        <h1 className="text-4xl font-bold leading-[1.08] tracking-[-0.045em] text-white sm:text-5xl">Recruitment workspace login</h1>
+        <p className="mt-5 text-base leading-7 text-white/70 sm:text-lg">Recruiters and staff can sign in here to access the private hiring workspace.</p>
+      </section>
+      <section className="motion-card w-full max-w-md justify-self-center rounded-3xl border border-white/80 bg-white/95 p-5 shadow-[0_28px_80px_rgba(18,21,62,0.28)] sm:p-8">
+        <div className="mb-7">
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-forest-50 text-forest-700"><ShieldCheck size={23} /></span>
+          <h2 className="mt-5 text-2xl font-bold tracking-[-0.025em] text-slate-900">Sign in</h2>
+          <p className="mt-2 text-sm leading-6 text-slate-500">Use your staff account credentials.</p>
+        </div>
+        <form onSubmit={submit} noValidate>
+          <div className="grid gap-5">
+            <Field label="Account type" required>
+              <div className="relative">
+                <select value={credentials.role} onChange={(event) => update('role', event.target.value)} className="field-input appearance-none pe-11">
+                  <option value="admin">Admin</option>
+                  <option value="screener">Screener</option>
+                  <option value="interviewer">Interviewer</option>
+                </select>
+                <ChevronDown size={17} className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-slate-400" />
+              </div>
+            </Field>
+            <Field label="Email address" required>
+              <div className="relative">
+                <Mail size={17} className="absolute start-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input className="field-input ps-11" type="email" value={credentials.email} onChange={(event) => update('email', event.target.value)} placeholder="staff@example.com" autoComplete="email" />
+              </div>
+            </Field>
+            <Field label="Password" required>
+              <input className="field-input" type="password" value={credentials.password} onChange={(event) => update('password', event.target.value)} placeholder="Password" autoComplete="current-password" />
+            </Field>
+          </div>
+          {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>}
+          <button type="submit" disabled={isSigningIn} className="mt-7 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-forest-800 px-5 text-sm font-bold text-white shadow-sm transition hover:bg-forest-900 focus:outline-none focus:ring-4 focus:ring-forest-100 disabled:cursor-wait disabled:opacity-70">
+            <UserRound size={17} /> {isSigningIn ? 'Signing in...' : 'Sign in'}
+          </button>
+        </form>
+      </section>
+    </main>
+    <footer className="relative z-[1] mx-auto flex w-full max-w-6xl items-center justify-center border-t border-white/10 px-5 py-7 text-center text-xs text-white/50 sm:px-8"><span>© {new Date().getFullYear()} Seder Group. All rights reserved.</span></footer>
+  </div>
+}
+
+function PublicApplication() {
   const [lang, setLang] = useState('en')
   const [step, setStep] = useState(1)
   const [form, setForm] = useState(emptyForm)
@@ -414,4 +792,21 @@ export default function App() {
     </main>
     <footer className="relative z-[1] mx-auto flex w-full max-w-6xl items-center justify-center border-t border-white/10 px-5 py-7 text-center text-xs text-white/50 sm:px-8"><span>© {new Date().getFullYear()} Seder Group. All rights reserved.</span></footer>
   </div>
+}
+
+function getRoute() {
+  return window.location.pathname.replace(/\/+$/, '') || '/'
+}
+
+export default function App() {
+  const [route, setRoute] = useState(getRoute)
+
+  useEffect(() => {
+    const updateRoute = () => setRoute(getRoute())
+    window.addEventListener('popstate', updateRoute)
+    return () => window.removeEventListener('popstate', updateRoute)
+  }, [])
+
+  if (route === '/login' || route.startsWith('/login/')) return <LoginPage route={route} />
+  return <PublicApplication />
 }
