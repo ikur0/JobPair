@@ -93,12 +93,14 @@ app.post(
         .input('fullName', sql.NVarChar(200), data.fullName)
         .input('mobile', sql.NVarChar(30), data.mobile)
         .input('email', sql.NVarChar(320), data.email)
+        .input('currentSalary', sql.Decimal(12, 2), data.currentSalary)
+        .input('expectedSalary', sql.Decimal(12, 2), data.expectedSalary)
         .input('language', sql.NVarChar(10), data.language)
         .query(`
           INSERT INTO dbo.Applicants
-            (Id, ApplicationReference, OpportunityArea, Position, FullName, Mobile, Email, PreferredLanguage, ConsentGiven)
+            (Id, ApplicationReference, OpportunityArea, Position, FullName, Mobile, Email, CurrentSalary, ExpectedSalary, PreferredLanguage, ConsentGiven)
           VALUES
-            (@id, @reference, @area, @position, @fullName, @mobile, @email, @language, 1)
+            (@id, @reference, @area, @position, @fullName, @mobile, @email, @currentSalary, @expectedSalary, @language, 1)
         `)
 
       for (const [documentType, values] of Object.entries(req.files || {})) {

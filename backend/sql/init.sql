@@ -17,6 +17,8 @@ BEGIN
         FullName NVARCHAR(200) NOT NULL,
         Mobile NVARCHAR(30) NOT NULL,
         Email NVARCHAR(320) NOT NULL,
+        CurrentSalary DECIMAL(12, 2) NOT NULL,
+        ExpectedSalary DECIMAL(12, 2) NOT NULL,
         PreferredLanguage NVARCHAR(10) NOT NULL,
         ConsentGiven BIT NOT NULL,
         Status NVARCHAR(30) NOT NULL CONSTRAINT DF_Applicants_Status DEFAULT N'new',
@@ -28,6 +30,18 @@ BEGIN
     CREATE INDEX IX_Applicants_Email ON dbo.Applicants (Email);
     CREATE INDEX IX_Applicants_Position ON dbo.Applicants (Position);
     CREATE INDEX IX_Applicants_CreatedAt ON dbo.Applicants (CreatedAt DESC);
+END;
+GO
+
+IF COL_LENGTH(N'dbo.Applicants', N'CurrentSalary') IS NULL
+BEGIN
+    ALTER TABLE dbo.Applicants ADD CurrentSalary DECIMAL(12, 2) NULL;
+END;
+GO
+
+IF COL_LENGTH(N'dbo.Applicants', N'ExpectedSalary') IS NULL
+BEGIN
+    ALTER TABLE dbo.Applicants ADD ExpectedSalary DECIMAL(12, 2) NULL;
 END;
 GO
 

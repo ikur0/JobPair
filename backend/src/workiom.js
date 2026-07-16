@@ -14,6 +14,8 @@ export async function sendApplicationToWorkiom(application) {
     fullName: application.fullName,
     mobile: application.mobile,
     email: application.email,
+    currentSalary: application.currentSalary,
+    expectedSalary: application.expectedSalary,
     preferredLanguage: application.language,
     consentGiven: true,
     submittedAt: application.submittedAt,
