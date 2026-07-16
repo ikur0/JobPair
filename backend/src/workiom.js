@@ -27,10 +27,20 @@ function reviewWebhookUrlFor({ staff, changes }) {
   return config.workiom.screenerWebhookUrl
 }
 
+const workiomScreeningValues = new Set(['Rejected', 'Recommended', 'Shortlisted', 'Over Budget'])
+const workiomInterviewValues = new Set(['A', 'B', 'C', 'Rejected'])
+
+function workiomChoice(value, allowedValues) {
+  return allowedValues.has(value) ? value : 'None'
+}
+
 export async function sendApplicationToWorkiom(application) {
   const payload = {
     event: 'application.submitted',
+    applicantId: application.applicantId || application.id,
+    id: application.applicantId || application.id,
     reference: application.reference,
+    applicationReference: application.reference,
     opportunityArea: application.area,
     position: application.role,
     fullName: application.fullName,
@@ -53,10 +63,16 @@ export async function sendApplicationToWorkiom(application) {
 }
 
 export async function sendApplicantReviewToWorkiom({ applicant, staff, changes }) {
+  const screening = workiomChoice(applicant.status, workiomScreeningValues)
+  const interview = workiomChoice(applicant.interviewDecision, workiomInterviewValues)
   const payload = {
     event: 'application.reviewUpdated',
     applicantId: applicant.id,
+    id: applicant.id,
+    lookupApplicantId: applicant.id,
     reference: applicant.reference,
+    applicationReference: applicant.reference,
+    applicantReference: applicant.reference,
     opportunityArea: applicant.area,
     position: applicant.position,
     fullName: applicant.name,
@@ -65,8 +81,12 @@ export async function sendApplicantReviewToWorkiom({ applicant, staff, changes }
     currentSalary: applicant.currentSalary,
     expectedSalary: applicant.expectedSalary,
     status: applicant.status,
-    screeningStatus: applicant.status,
+    screening,
+    Screening: screening,
+    screeningStatus: screening,
     interviewDecision: applicant.interviewDecision,
+    interview,
+    Interview: interview,
     reassignedPosition: applicant.reassignedPosition,
     preferredLanguage: applicant.preferredLanguage,
     reviewedByName: staff.fullName,

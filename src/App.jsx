@@ -438,6 +438,7 @@ function ApplicantProfile({ applicant, role, onUpdate }) {
   const canEditSalary = role === 'screener' || role === 'admin'
   const canEditDecision = role === 'interviewer' || role === 'admin'
   const documents = applicant.documents || { cv: [], iqama: [], licenses: [] }
+  const visibleStatusOptions = draft.status && !statusOptions.includes(draft.status) ? [draft.status, ...statusOptions] : statusOptions
   const changes = {}
   if (canEditStatus && draft.status !== applicant.status) changes.status = draft.status
   if (canEditSalary && String(draft.expectedSalary) !== String(applicant.expectedSalary || '')) changes.expectedSalary = draft.expectedSalary
@@ -480,34 +481,36 @@ function ApplicantProfile({ applicant, role, onUpdate }) {
         <DocumentGroup title="Licenses & certificates" documents={documents.licenses} emptyText="No related documents attached" />
       </div>
     </div>
-    <div className="mt-7 grid gap-5 xl:grid-cols-2">
-      {canEditStatus && <Field label="Status">
-        <div className="relative">
-          <select value={draft.status} onChange={(event) => setDraft((current) => ({ ...current, status: event.target.value }))} className="field-input appearance-none pe-11">
-            {statusOptions.map((status) => <option key={status} value={status}>{status}</option>)}
-          </select>
-          <ChevronDown size={17} className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-slate-400" />
-        </div>
-      </Field>}
-      {canEditSalary && <Field label="Expected salary">
-        <div className="relative">
-          <input className="field-input pe-14" value={draft.expectedSalary} onChange={(event) => setDraft((current) => ({ ...current, expectedSalary: sanitizeSalary(event.target.value) }))} inputMode="decimal" />
-          <span className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">SAR</span>
-        </div>
-      </Field>}
-      {canEditDecision && <Field label="Interview decision">
-        <div className="grid gap-2 sm:grid-cols-2">
-          {decisionOptions.map((decision) => (
-            <button key={decision} type="button" onClick={() => setDraft((current) => ({ ...current, interviewDecision: decision }))} className={`min-h-11 rounded-xl border px-4 text-sm font-bold transition ${draft.interviewDecision === decision ? 'border-forest-700 bg-forest-800 text-white' : 'bg-white text-slate-700 hover:border-forest-300 hover:bg-forest-50'}`}>{decision}</button>
-          ))}
-        </div>
-      </Field>}
-      {applicant.interviewDecision && <p className="rounded-xl bg-sand-100 px-4 py-3 text-sm font-semibold text-forest-900 xl:col-span-2">Current decision: {applicant.interviewDecision}</p>}
-      {(canEditStatus || canEditSalary || canEditDecision) && <div className="flex flex-col gap-3 rounded-2xl bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between xl:col-span-2">
+    {(canEditStatus || canEditSalary || canEditDecision) && <div className="mt-5 rounded-2xl bg-slate-50 p-4 xl:p-5">
+      <div className="grid gap-5 xl:grid-cols-2">
+        {canEditStatus && <Field label="Status">
+          <div className="relative">
+            <select value={draft.status} onChange={(event) => setDraft((current) => ({ ...current, status: event.target.value }))} className="field-input appearance-none pe-11">
+              {visibleStatusOptions.map((status) => <option key={status} value={status}>{status}</option>)}
+            </select>
+            <ChevronDown size={17} className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-slate-400" />
+          </div>
+        </Field>}
+        {canEditSalary && <Field label="Expected salary">
+          <div className="relative">
+            <input className="field-input pe-14" value={draft.expectedSalary} onChange={(event) => setDraft((current) => ({ ...current, expectedSalary: sanitizeSalary(event.target.value) }))} inputMode="decimal" />
+            <span className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">SAR</span>
+          </div>
+        </Field>}
+        {canEditDecision && <Field label="Interview decision">
+          <div className="grid gap-2 sm:grid-cols-2">
+            {decisionOptions.map((decision) => (
+              <button key={decision} type="button" onClick={() => setDraft((current) => ({ ...current, interviewDecision: decision }))} className={`min-h-11 rounded-xl border px-4 text-sm font-bold transition ${draft.interviewDecision === decision ? 'border-forest-700 bg-forest-800 text-white' : 'bg-white text-slate-700 hover:border-forest-300 hover:bg-forest-50'}`}>{decision}</button>
+            ))}
+          </div>
+        </Field>}
+        {applicant.interviewDecision && <p className="rounded-xl bg-sand-100 px-4 py-3 text-sm font-semibold text-forest-900 xl:col-span-2">Current decision: {applicant.interviewDecision}</p>}
+      </div>
+      <div className="mt-5 flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
         <span className="text-sm font-semibold text-slate-500">{hasChanges ? 'Unsaved changes' : 'Saved'}</span>
         <button type="button" disabled={isSaving} onClick={saveChanges} className={`h-11 rounded-xl px-5 text-sm font-bold transition disabled:cursor-wait disabled:opacity-70 ${hasChanges ? 'bg-forest-800 text-white hover:bg-forest-900' : 'bg-white text-slate-500 ring-1 ring-slate-200'}`}>{isSaving ? 'Saving...' : hasChanges ? 'Save changes' : 'Saved'}</button>
-      </div>}
-    </div>
+      </div>
+    </div>}
   </section>
 }
 

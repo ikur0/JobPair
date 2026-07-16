@@ -595,6 +595,8 @@ app.post(
       await transaction.commit()
       const completedApplication = {
         ...data,
+        id: applicantId,
+        applicantId,
         reference,
         submittedAt: new Date().toISOString(),
         documents,
