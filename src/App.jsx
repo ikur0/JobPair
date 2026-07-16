@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft, ArrowRight, BriefcaseBusiness, CalendarDays, Check, ChevronDown,
   CircleCheck, Clock3, FileCheck2, Globe2, HardHat, Headphones, Mail,
@@ -7,6 +7,7 @@ import {
 import sederLogo from './assets/seder-logo.png'
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://api.sedertravel.sa'
+const AUTH_STORAGE_KEY = 'jobpair.staffSession'
 const VENUE_MAP_URL = 'https://maps.app.goo.gl/9XNuysixvtCxacM56?g_st=ic'
 const MAX_FILE_SIZE = 10 * 1024 * 1024
 const MAX_LICENSE_FILES = 10
@@ -232,10 +233,43 @@ const staffRoleLabels = {
   interviewer: 'Interviewer',
 }
 
-const statusOptions = ['New', 'Screening', 'Interview', 'On Hold', 'Hired', 'Rejected']
-const decisionOptions = ['Grade A', 'Grade B', 'Back Up', 'Reject', 'Re-Assigned New Position']
+const statusOptions = ['Rejected', 'Recommended', 'Shortlisted', 'Over Budget']
+const decisionOptions = ['A', 'B', 'C', 'Rejected']
+
+const AuthContext = createContext(null)
+
+function readStoredUser() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY) || 'null')
+    return stored?.token && stored?.role ? stored : null
+  } catch {
+    return null
+  }
+}
+
+function AuthProvider({ children }) {
+  const [user, setUser] = useState(readStoredUser)
+
+  const signIn = (nextUser) => {
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(nextUser))
+    setUser(nextUser)
+  }
+
+  const signOut = () => {
+    localStorage.removeItem(AUTH_STORAGE_KEY)
+    setUser(null)
+  }
+
+  const value = useMemo(() => ({ user, signIn, signOut }), [user])
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+function useAuth() {
+  return useContext(AuthContext)
+}
 
 function getLoginProfileId(route = getRoute()) {
+  if (route === '/login/users') return ''
   const match = route.match(/^\/login\/([^/]+)$/)
   return match ? decodeURIComponent(match[1]) : ''
 }
@@ -255,13 +289,16 @@ function formatFileSize(size) {
 function StaffDashboard({ user, onSignOut, initialProfileId }) {
   const [query, setQuery] = useState('')
   const [applicants, setApplicants] = useState([])
+  const [page, setPage] = useState(1)
+  const [pagination, setPagination] = useState({ page: 1, pageSize: 20, total: 0, totalPages: 1 })
   const [selectedId, setSelectedId] = useState('')
   const [selectedApplicant, setSelectedApplicant] = useState(null)
   const [isLoading, setIsLoading] = useState(false)
   const [dashboardError, setDashboardError] = useState('')
-  const [addUserOpen, setAddUserOpen] = useState(false)
-  const [newUser, setNewUser] = useState({ fullName: '', email: '', role: 'screener', password: '' })
-  const [userMessage, setUserMessage] = useState('')
+
+  useEffect(() => {
+    setPage(1)
+  }, [query])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -271,6 +308,8 @@ function StaffDashboard({ user, onSignOut, initialProfileId }) {
       try {
         const params = new URLSearchParams()
         if (query.trim()) params.set('query', query.trim())
+        params.set('page', String(page))
+        params.set('pageSize', '20')
         const response = await fetch(`${API_URL}/api/staff/applicants?${params.toString()}`, {
           headers: { Authorization: `Bearer ${user.token}` },
           signal: controller.signal,
@@ -278,6 +317,7 @@ function StaffDashboard({ user, onSignOut, initialProfileId }) {
         const result = await response.json().catch(() => ({}))
         if (!response.ok) throw new Error(result.message || 'Could not load applicants.')
         setApplicants(result.applicants || [])
+        setPagination({ page: result.page || page, pageSize: result.pageSize || 20, total: result.total || 0, totalPages: result.totalPages || 1 })
       } catch (error) {
         if (error.name !== 'AbortError') setDashboardError(error.message)
       } finally {
@@ -286,7 +326,7 @@ function StaffDashboard({ user, onSignOut, initialProfileId }) {
     }
     loadApplicants()
     return () => controller.abort()
-  }, [query, user.token])
+  }, [query, page, user.token])
 
   const openApplicant = async (id, { push = true } = {}) => {
     setSelectedId(id)
@@ -316,34 +356,16 @@ function StaffDashboard({ user, onSignOut, initialProfileId }) {
     const result = await response.json().catch(() => ({}))
     if (!response.ok) {
       setDashboardError(result.message || 'Could not update applicant.')
-      return
+      throw new Error(result.message || 'Could not update applicant.')
     }
     setSelectedApplicant(result.applicant)
     setApplicants((current) => current.map((applicant) => applicant.id === id ? result.applicant : applicant))
-  }
-
-  const createStaffUser = async (event) => {
-    event.preventDefault()
-    setDashboardError('')
-    setUserMessage('')
-    const response = await fetch(`${API_URL}/api/staff/users`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${user.token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(newUser),
-    })
-    const result = await response.json().catch(() => ({}))
-    if (!response.ok) {
-      setDashboardError(result.message || 'Could not add user.')
-      return
-    }
-    setUserMessage(`Created ${staffRoleLabels[result.user.role]} user ${result.user.email}.`)
-    setNewUser({ fullName: '', email: '', role: 'screener', password: '' })
-    setAddUserOpen(false)
+    return result.applicant
   }
 
   return <div className="app-shell flex min-h-screen min-h-[100dvh] flex-col">
     <header className="motion-header relative z-10 border-b border-white/10 bg-forest-950/35 backdrop-blur-xl">
-      <div className="mx-auto flex h-20 max-w-6xl items-center justify-between px-5 sm:px-8">
+      <div className="mx-auto flex h-20 w-full max-w-[1500px] items-center justify-between px-4 sm:px-6 xl:px-8">
         <Brand />
         <div className="flex items-center gap-3">
           <span className="hidden text-sm font-semibold text-white/75 sm:block">{staffRoleLabels[user.role]}</span>
@@ -351,38 +373,15 @@ function StaffDashboard({ user, onSignOut, initialProfileId }) {
         </div>
       </div>
     </header>
-    <main className="relative z-[1] mx-auto grid w-full max-w-6xl flex-1 gap-6 px-5 py-8 sm:px-8 lg:grid-cols-[0.9fr_1.35fr]">
+    <main className="relative z-[1] mx-auto grid w-full max-w-[1500px] flex-1 gap-6 px-4 py-8 sm:px-6 xl:grid-cols-[430px_minmax(0,1fr)] xl:px-8 2xl:grid-cols-[460px_minmax(0,1fr)]">
       <section className="motion-card rounded-3xl border border-white/80 bg-white/95 p-5 shadow-[0_28px_80px_rgba(18,21,62,0.28)] sm:p-7">
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.13em] text-forest-700">Private workspace</p>
             <h1 className="mt-2 text-2xl font-bold tracking-[-0.025em] text-slate-900">Search applicants</h1>
           </div>
-          {user.role === 'admin' && <button type="button" onClick={() => setAddUserOpen((open) => !open)} className="shrink-0 rounded-xl bg-forest-800 px-4 py-2 text-sm font-bold text-white transition hover:bg-forest-900">Add User</button>}
+          {user.role === 'admin' && <button type="button" onClick={() => pushAppRoute('/login/users')} className="shrink-0 rounded-xl bg-forest-800 px-4 py-2 text-sm font-bold text-white transition hover:bg-forest-900">Users</button>}
         </div>
-        {addUserOpen && <form onSubmit={createStaffUser} className="mt-5 grid gap-4 rounded-2xl bg-slate-50 p-4">
-          <Field label="Full name" required>
-            <input className="field-input" value={newUser.fullName} onChange={(event) => setNewUser((current) => ({ ...current, fullName: event.target.value }))} placeholder="Staff name" />
-          </Field>
-          <Field label="Email address" required>
-            <input className="field-input" type="email" value={newUser.email} onChange={(event) => setNewUser((current) => ({ ...current, email: event.target.value }))} placeholder="staff@example.com" />
-          </Field>
-          <Field label="Role" required>
-            <div className="relative">
-              <select value={newUser.role} onChange={(event) => setNewUser((current) => ({ ...current, role: event.target.value }))} className="field-input appearance-none pe-11">
-                <option value="admin">Admin</option>
-                <option value="screener">Screener</option>
-                <option value="interviewer">Interviewer</option>
-              </select>
-              <ChevronDown size={17} className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-slate-400" />
-            </div>
-          </Field>
-          <Field label="Temporary password" required>
-            <input className="field-input" type="password" value={newUser.password} onChange={(event) => setNewUser((current) => ({ ...current, password: event.target.value }))} placeholder="At least 8 characters" />
-          </Field>
-          <button type="submit" className="h-11 rounded-xl bg-forest-800 px-4 text-sm font-bold text-white transition hover:bg-forest-900">Create user</button>
-        </form>}
-        {userMessage && <p className="mt-4 rounded-xl bg-forest-50 px-4 py-3 text-sm font-semibold text-forest-800">{userMessage}</p>}
         <div className="mt-6">
           <Field label="Applicant search">
             <input className="field-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name, reference, position, email, mobile" autoFocus />
@@ -405,6 +404,7 @@ function StaffDashboard({ user, onSignOut, initialProfileId }) {
           })}
           {!isLoading && !applicants.length && <p className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">No matching applicants found.</p>}
         </div>
+        <Pagination page={pagination.page} totalPages={pagination.totalPages} total={pagination.total} onPageChange={setPage} />
       </section>
       <ApplicantProfile applicant={selectedApplicant} role={user.role} onUpdate={updateApplicant} />
     </main>
@@ -412,6 +412,18 @@ function StaffDashboard({ user, onSignOut, initialProfileId }) {
 }
 
 function ApplicantProfile({ applicant, role, onUpdate }) {
+  const [draft, setDraft] = useState({ status: '', expectedSalary: '', interviewDecision: '' })
+  const [isSaving, setIsSaving] = useState(false)
+
+  useEffect(() => {
+    if (!applicant) return
+    setDraft({
+      status: applicant.status || '',
+      expectedSalary: applicant.expectedSalary == null ? '' : String(applicant.expectedSalary),
+      interviewDecision: applicant.interviewDecision || '',
+    })
+  }, [applicant?.id, applicant?.status, applicant?.expectedSalary, applicant?.interviewDecision])
+
   if (!applicant) {
     return <section className="motion-card grid min-h-[420px] place-items-center rounded-3xl border border-white/80 bg-white/95 p-8 text-center shadow-[0_28px_80px_rgba(18,21,62,0.28)]">
       <div>
@@ -426,8 +438,23 @@ function ApplicantProfile({ applicant, role, onUpdate }) {
   const canEditSalary = role === 'screener' || role === 'admin'
   const canEditDecision = role === 'interviewer' || role === 'admin'
   const documents = applicant.documents || { cv: [], iqama: [], licenses: [] }
+  const changes = {}
+  if (canEditStatus && draft.status !== applicant.status) changes.status = draft.status
+  if (canEditSalary && String(draft.expectedSalary) !== String(applicant.expectedSalary || '')) changes.expectedSalary = draft.expectedSalary
+  if (canEditDecision && draft.interviewDecision !== (applicant.interviewDecision || '')) changes.interviewDecision = draft.interviewDecision
+  const hasChanges = Object.keys(changes).length > 0
 
-  return <section className="motion-card rounded-3xl border border-white/80 bg-white/95 p-5 shadow-[0_28px_80px_rgba(18,21,62,0.28)] sm:p-7">
+  const saveChanges = async () => {
+    if (!hasChanges) return
+    setIsSaving(true)
+    try {
+      await onUpdate(applicant.id, changes)
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  return <section className="motion-card rounded-3xl border border-white/80 bg-white/95 p-5 shadow-[0_28px_80px_rgba(18,21,62,0.28)] sm:p-7 xl:p-8">
     <div className="flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-start sm:justify-between">
       <div>
         <p className="text-xs font-bold uppercase tracking-[0.13em] text-forest-700">{applicant.reference}</p>
@@ -436,29 +463,27 @@ function ApplicantProfile({ applicant, role, onUpdate }) {
       </div>
       <span className="w-fit rounded-full bg-forest-50 px-3 py-1.5 text-sm font-semibold text-forest-800">{applicant.status}</span>
     </div>
-    <div className="mt-6 grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
-        <ProfileItem label="Email" value={applicant.email} />
-        <ProfileItem label="Mobile" value={applicant.mobile} />
-        <ProfileItem label="Current salary" value={`${applicant.currentSalary || 0} SAR`} />
-        <ProfileItem label="Expected salary" value={`${applicant.expectedSalary || 0} SAR`} />
+    <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <ProfileItem label="Email" value={applicant.email} />
+      <ProfileItem label="Mobile" value={applicant.mobile} />
+      <ProfileItem label="Current salary" value={`${applicant.currentSalary || 0} SAR`} />
+      <ProfileItem label="Expected salary" value={`${applicant.expectedSalary || 0} SAR`} />
+    </div>
+    <div className="mt-5 rounded-2xl bg-slate-50 p-4 xl:p-5">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-sm font-bold uppercase tracking-[0.11em] text-slate-500">Documents</h3>
+        <Paperclip size={17} className="text-forest-700" />
       </div>
-      <div className="rounded-2xl bg-slate-50 p-4">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-bold uppercase tracking-[0.11em] text-slate-500">Documents</h3>
-          <Paperclip size={17} className="text-forest-700" />
-        </div>
-        <div className="mt-4 grid gap-4">
-          <DocumentGroup title="CV" documents={documents.cv} emptyText="No CV attached" />
-          <DocumentGroup title="Iqama" documents={documents.iqama} emptyText="No Iqama copy attached" />
-          <DocumentGroup title="Licenses & certificates" documents={documents.licenses} emptyText="No related documents attached" />
-        </div>
+      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+        <DocumentGroup title="CV" documents={documents.cv} emptyText="No CV attached" />
+        <DocumentGroup title="Iqama" documents={documents.iqama} emptyText="No Iqama copy attached" />
+        <DocumentGroup title="Licenses & certificates" documents={documents.licenses} emptyText="No related documents attached" />
       </div>
     </div>
-    <div className="mt-7 grid gap-5">
+    <div className="mt-7 grid gap-5 xl:grid-cols-2">
       {canEditStatus && <Field label="Status">
         <div className="relative">
-          <select value={applicant.status} onChange={(event) => onUpdate(applicant.id, { status: event.target.value })} className="field-input appearance-none pe-11">
+          <select value={draft.status} onChange={(event) => setDraft((current) => ({ ...current, status: event.target.value }))} className="field-input appearance-none pe-11">
             {statusOptions.map((status) => <option key={status} value={status}>{status}</option>)}
           </select>
           <ChevronDown size={17} className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -466,24 +491,28 @@ function ApplicantProfile({ applicant, role, onUpdate }) {
       </Field>}
       {canEditSalary && <Field label="Expected salary">
         <div className="relative">
-          <input className="field-input pe-14" value={applicant.expectedSalary || ''} onChange={(event) => onUpdate(applicant.id, { expectedSalary: sanitizeSalary(event.target.value) })} inputMode="decimal" />
+          <input className="field-input pe-14" value={draft.expectedSalary} onChange={(event) => setDraft((current) => ({ ...current, expectedSalary: sanitizeSalary(event.target.value) }))} inputMode="decimal" />
           <span className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">SAR</span>
         </div>
       </Field>}
       {canEditDecision && <Field label="Interview decision">
         <div className="grid gap-2 sm:grid-cols-2">
           {decisionOptions.map((decision) => (
-            <button key={decision} type="button" onClick={() => onUpdate(applicant.id, { interviewDecision: decision })} className={`min-h-11 rounded-xl border px-4 text-sm font-bold transition ${applicant.interviewDecision === decision ? 'border-forest-700 bg-forest-800 text-white' : 'bg-white text-slate-700 hover:border-forest-300 hover:bg-forest-50'}`}>{decision}</button>
+            <button key={decision} type="button" onClick={() => setDraft((current) => ({ ...current, interviewDecision: decision }))} className={`min-h-11 rounded-xl border px-4 text-sm font-bold transition ${draft.interviewDecision === decision ? 'border-forest-700 bg-forest-800 text-white' : 'bg-white text-slate-700 hover:border-forest-300 hover:bg-forest-50'}`}>{decision}</button>
           ))}
         </div>
       </Field>}
-      {applicant.interviewDecision && <p className="rounded-xl bg-sand-100 px-4 py-3 text-sm font-semibold text-forest-900">Current decision: {applicant.interviewDecision}</p>}
+      {applicant.interviewDecision && <p className="rounded-xl bg-sand-100 px-4 py-3 text-sm font-semibold text-forest-900 xl:col-span-2">Current decision: {applicant.interviewDecision}</p>}
+      {(canEditStatus || canEditSalary || canEditDecision) && <div className="flex flex-col gap-3 rounded-2xl bg-slate-50 p-4 sm:flex-row sm:items-center sm:justify-between xl:col-span-2">
+        <span className="text-sm font-semibold text-slate-500">{hasChanges ? 'Unsaved changes' : 'Saved'}</span>
+        <button type="button" disabled={isSaving} onClick={saveChanges} className={`h-11 rounded-xl px-5 text-sm font-bold transition disabled:cursor-wait disabled:opacity-70 ${hasChanges ? 'bg-forest-800 text-white hover:bg-forest-900' : 'bg-white text-slate-500 ring-1 ring-slate-200'}`}>{isSaving ? 'Saving...' : hasChanges ? 'Save changes' : 'Saved'}</button>
+      </div>}
     </div>
   </section>
 }
 
 function ProfileItem({ label, value }) {
-  return <div className="rounded-2xl bg-slate-50 p-4">
+  return <div className="min-w-0 rounded-2xl bg-slate-50 p-4">
     <span className="block text-xs font-bold uppercase tracking-[0.11em] text-slate-400">{label}</span>
     <span className="mt-2 block break-words text-sm font-semibold text-slate-900">{value}</span>
   </div>
@@ -507,10 +536,115 @@ function DocumentGroup({ title, documents, emptyText }) {
   </div>
 }
 
+function Pagination({ page, totalPages, total, onPageChange }) {
+  if (!total) return null
+  return <div className="mt-5 flex flex-col gap-3 rounded-2xl bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+    <span className="text-sm font-semibold text-slate-500">{total} total · Page {page} of {totalPages}</span>
+    <div className="flex gap-2">
+      <button type="button" disabled={page <= 1} onClick={() => onPageChange(page - 1)} className="h-10 rounded-xl border bg-white px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">Previous</button>
+      <button type="button" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)} className="h-10 rounded-xl border bg-white px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">Next</button>
+    </div>
+  </div>
+}
+
+function StaffUsersPage({ user, onSignOut }) {
+  const [users, setUsers] = useState([])
+  const [page, setPage] = useState(1)
+  const [pagination, setPagination] = useState({ page: 1, pageSize: 20, total: 0, totalPages: 1 })
+  const [newUser, setNewUser] = useState({ fullName: '', email: '', role: 'screener', password: '' })
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+
+  const loadUsers = async () => {
+    setIsLoading(true)
+    setError('')
+    try {
+      const response = await fetch(`${API_URL}/api/staff/users?page=${page}&pageSize=20`, { headers: { Authorization: `Bearer ${user.token}` } })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(result.message || 'Could not load users.')
+      setUsers(result.users || [])
+      setPagination({ page: result.page || page, pageSize: result.pageSize || 20, total: result.total || 0, totalPages: result.totalPages || 1 })
+    } catch (loadError) {
+      setError(loadError.message)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadUsers()
+  }, [page])
+
+  const createStaffUser = async (event) => {
+    event.preventDefault()
+    setError('')
+    setMessage('')
+    const response = await fetch(`${API_URL}/api/staff/users`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${user.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(newUser),
+    })
+    const result = await response.json().catch(() => ({}))
+    if (!response.ok) {
+      setError(result.message || 'Could not add user.')
+      return
+    }
+    setMessage(`Created ${staffRoleLabels[result.user.role]} user ${result.user.email}.`)
+    setNewUser({ fullName: '', email: '', role: 'screener', password: '' })
+    setPage(1)
+    loadUsers()
+  }
+
+  return <div className="app-shell flex min-h-screen min-h-[100dvh] flex-col">
+    <header className="motion-header relative z-10 border-b border-white/10 bg-forest-950/35 backdrop-blur-xl">
+      <div className="mx-auto flex h-20 w-full max-w-[1500px] items-center justify-between px-4 sm:px-6 xl:px-8">
+        <Brand />
+        <div className="flex items-center gap-3">
+          <button type="button" onClick={() => pushAppRoute('/login')} className="h-10 rounded-xl border border-white/20 bg-white/10 px-3 text-sm font-semibold text-white transition hover:border-white/40 hover:bg-white/15">Applicants</button>
+          <button type="button" onClick={() => { pushAppRoute('/login'); onSignOut() }} className="h-10 rounded-xl border border-white/20 bg-white/10 px-3 text-sm font-semibold text-white transition hover:border-white/40 hover:bg-white/15">Sign out</button>
+        </div>
+      </div>
+    </header>
+    <main className="relative z-[1] mx-auto grid w-full max-w-[1500px] flex-1 gap-6 px-4 py-8 sm:px-6 xl:grid-cols-[430px_minmax(0,1fr)] xl:px-8">
+      <section className="motion-card rounded-3xl border border-white/80 bg-white/95 p-5 shadow-[0_28px_80px_rgba(18,21,62,0.28)] sm:p-7">
+        <p className="text-xs font-bold uppercase tracking-[0.13em] text-forest-700">Admin</p>
+        <h1 className="mt-2 text-2xl font-bold tracking-[-0.025em] text-slate-900">Add user</h1>
+        <form onSubmit={createStaffUser} className="mt-5 grid gap-4">
+          <Field label="Full name" required><input className="field-input" value={newUser.fullName} onChange={(event) => setNewUser((current) => ({ ...current, fullName: event.target.value }))} placeholder="Staff name" /></Field>
+          <Field label="Email address" required><input className="field-input" type="email" value={newUser.email} onChange={(event) => setNewUser((current) => ({ ...current, email: event.target.value }))} placeholder="staff@example.com" /></Field>
+          <Field label="Role" required><div className="relative"><select value={newUser.role} onChange={(event) => setNewUser((current) => ({ ...current, role: event.target.value }))} className="field-input appearance-none pe-11"><option value="admin">Admin</option><option value="screener">Screener</option><option value="interviewer">Interviewer</option></select><ChevronDown size={17} className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-slate-400" /></div></Field>
+          <Field label="Temporary password" required><input className="field-input" type="password" value={newUser.password} onChange={(event) => setNewUser((current) => ({ ...current, password: event.target.value }))} placeholder="At least 8 characters" /></Field>
+          <button type="submit" className="h-11 rounded-xl bg-forest-800 px-4 text-sm font-bold text-white transition hover:bg-forest-900">Create user</button>
+        </form>
+        {message && <p className="mt-4 rounded-xl bg-forest-50 px-4 py-3 text-sm font-semibold text-forest-800">{message}</p>}
+        {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>}
+      </section>
+      <section className="motion-card rounded-3xl border border-white/80 bg-white/95 p-5 shadow-[0_28px_80px_rgba(18,21,62,0.28)] sm:p-7">
+        <h2 className="text-2xl font-bold tracking-[-0.025em] text-slate-900">Users</h2>
+        <div className="mt-5 grid gap-3">
+          {isLoading && <p className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">Loading users...</p>}
+          {!isLoading && users.map((staffUser) => <div key={staffUser.id} className="rounded-2xl border bg-white p-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="font-semibold text-slate-900">{staffUser.fullName}</p>
+                <p className="mt-1 text-sm text-slate-500">{staffUser.email}</p>
+              </div>
+              <span className="w-fit rounded-full bg-sand-100 px-2.5 py-1 text-xs font-semibold text-forest-800">{staffRoleLabels[staffUser.role]}</span>
+            </div>
+          </div>)}
+          {!isLoading && !users.length && <p className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">No users found.</p>}
+        </div>
+        <Pagination page={pagination.page} totalPages={pagination.totalPages} total={pagination.total} onPageChange={setPage} />
+      </section>
+    </main>
+  </div>
+}
+
 function LoginPage({ route }) {
+  const { user, signIn, signOut } = useAuth()
   const [credentials, setCredentials] = useState({ email: '', password: '', role: 'admin' })
   const [error, setError] = useState('')
-  const [user, setUser] = useState(null)
   const [isSigningIn, setIsSigningIn] = useState(false)
 
   useEffect(() => {
@@ -542,7 +676,7 @@ function LoginPage({ route }) {
         setError(result.message || 'Unable to sign in.')
         return
       }
-      setUser({ ...result.user, token: result.token })
+      signIn({ ...result.user, token: result.token })
     } catch (signInError) {
       console.error(signInError)
       setError('Unable to sign in. Please check the API connection.')
@@ -551,7 +685,8 @@ function LoginPage({ route }) {
     }
   }
 
-  if (user) return <StaffDashboard user={user} onSignOut={() => setUser(null)} initialProfileId={getLoginProfileId(route)} />
+  if (user && route === '/login/users' && user.role === 'admin') return <StaffUsersPage user={user} onSignOut={signOut} />
+  if (user) return <StaffDashboard user={user} onSignOut={signOut} initialProfileId={getLoginProfileId(route)} />
 
   return <div className="app-shell flex min-h-screen min-h-[100dvh] flex-col">
     <header className="motion-header relative z-10 border-b border-white/10 bg-forest-950/35 backdrop-blur-xl">
@@ -807,6 +942,7 @@ export default function App() {
     return () => window.removeEventListener('popstate', updateRoute)
   }, [])
 
-  if (route === '/login' || route.startsWith('/login/')) return <LoginPage route={route} />
-  return <PublicApplication />
+  return <AuthProvider>
+    {route === '/login' || route === '/login/users' || route.startsWith('/login/') ? <LoginPage route={route} /> : <PublicApplication />}
+  </AuthProvider>
 }

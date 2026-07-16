@@ -11,7 +11,7 @@ import { getPool, sql } from './database.js'
 import { applicationUpload, UnsupportedFileTypeError } from './upload.js'
 import { validateApplication } from './validation.js'
 import { sendApplicationConfirmation } from './mailer.js'
-import { sendApplicationToWorkiom } from './workiom.js'
+import { sendApplicantReviewToWorkiom, sendApplicationToWorkiom } from './workiom.js'
 import { createDocumentUrl, createDocumentUrls, hasValidDocumentSignature } from './documentUrls.js'
 
 const app = express()
@@ -32,8 +32,8 @@ app.use(cors({
 app.use(express.json({ limit: '100kb' }))
 
 const staffRoles = new Set(['admin', 'screener', 'interviewer'])
-const allowedStatuses = new Set(['New', 'Screening', 'Interview', 'On Hold', 'Hired', 'Rejected', 'new'])
-const allowedInterviewDecisions = new Set(['Grade A', 'Grade B', 'Back Up', 'Reject', 'Re-Assigned New Position'])
+const allowedStatuses = new Set(['Rejected', 'Recommended', 'Shortlisted', 'Over Budget'])
+const allowedInterviewDecisions = new Set(['A', 'B', 'C', 'Rejected'])
 
 function normalizeEmail(value) {
   return String(value || '').trim().toLowerCase()
@@ -425,6 +425,9 @@ app.patch('/api/staff/applicants/:id', requireStaff, async (req, res, next) => {
       .query(`${applicantSelect()} WHERE Id = @id`)
     const applicant = updatedResult.recordset[0]
     applicant.documents = await loadApplicantDocuments(pool, req.params.id)
+    sendApplicantReviewToWorkiom({ applicant, staff: req.staff, changes: updates }).catch((error) => {
+      console.error(`Workiom review webhook failed for application ${applicant.reference}:`, error)
+    })
     res.json({ applicant })
   } catch (error) {
     next(error)

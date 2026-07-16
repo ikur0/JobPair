@@ -53,7 +53,9 @@ const config = {
     from: mailEnabled ? required('MAIL_FROM') : '',
   },
   workiom: {
-    webhookUrl: process.env.WORKIOM_WEBHOOK_URL || '',
+    applicantWebhookUrl: process.env.WORKIOM_APPLICANT_WEBHOOK_URL || process.env.WORKIOM_WEBHOOK_URL || '',
+    screenerWebhookUrl: process.env.WORKIOM_SCREENER_WEBHOOK_URL || process.env.WORKIOM_WEBHOOK_URL || '',
+    interviewWebhookUrl: process.env.WORKIOM_INTERVIEW_WEBHOOK_URL || process.env.WORKIOM_WEBHOOK_URL || '',
     timeoutMs: Number(process.env.WORKIOM_TIMEOUT_MS || 10000),
   },
   staff: {
