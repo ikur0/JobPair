@@ -377,7 +377,7 @@ app.patch('/api/staff/applicants/:id', requireStaff, async (req, res, next) => {
     }
 
     if (Object.hasOwn(req.body, 'reassignedPosition')) {
-      if (req.staff.role !== 'admin') return res.status(403).json({ message: 'Only Admins can change reassigned position.' })
+      if (!['interviewer', 'admin'].includes(req.staff.role)) return res.status(403).json({ message: 'Only Interviewers and Admins can change reassigned position.' })
       const reassignedPosition = String(req.body.reassignedPosition || '').trim()
       updates.push({ field: 'ReassignedPosition', apiField: 'reassignedPosition', value: reassignedPosition || null, type: sql.NVarChar(200), oldValue: current.reassignedPosition })
     }

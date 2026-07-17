@@ -412,17 +412,20 @@ function StaffDashboard({ user, onSignOut, initialProfileId }) {
 }
 
 function ApplicantProfile({ applicant, role, onUpdate }) {
-  const [draft, setDraft] = useState({ status: '', expectedSalary: '', interviewDecision: '' })
+  const [draft, setDraft] = useState({ status: '', expectedSalary: '', interviewDecision: '', reassignedArea: '', reassignedPosition: '' })
   const [isSaving, setIsSaving] = useState(false)
 
   useEffect(() => {
     if (!applicant) return
+    const reassignedArea = Object.entries(roles).find(([, positions]) => positions.includes(applicant.reassignedPosition))?.[0] || (roles[applicant.area] ? applicant.area : '')
     setDraft({
       status: applicant.status || '',
       expectedSalary: applicant.expectedSalary == null ? '' : String(applicant.expectedSalary),
       interviewDecision: applicant.interviewDecision || '',
+      reassignedArea,
+      reassignedPosition: applicant.reassignedPosition || '',
     })
-  }, [applicant?.id, applicant?.status, applicant?.expectedSalary, applicant?.interviewDecision])
+  }, [applicant?.id, applicant?.area, applicant?.status, applicant?.expectedSalary, applicant?.interviewDecision, applicant?.reassignedPosition])
 
   if (!applicant) {
     return <section className="motion-card grid min-h-[420px] place-items-center rounded-3xl border border-white/80 bg-white/95 p-8 text-center shadow-[0_28px_80px_rgba(18,21,62,0.28)]">
@@ -437,12 +440,16 @@ function ApplicantProfile({ applicant, role, onUpdate }) {
   const canEditStatus = role === 'screener' || role === 'admin'
   const canEditSalary = role === 'screener' || role === 'admin'
   const canEditDecision = role === 'interviewer' || role === 'admin'
+  const canEditReassigned = role === 'interviewer' || role === 'admin'
   const documents = applicant.documents || { cv: [], iqama: [], licenses: [] }
   const visibleStatusOptions = draft.status && !statusOptions.includes(draft.status) ? [draft.status, ...statusOptions] : statusOptions
+  const reassignedPositions = draft.reassignedArea ? roles[draft.reassignedArea] || [] : []
+  const visibleReassignedPositions = draft.reassignedPosition && !reassignedPositions.includes(draft.reassignedPosition) ? [draft.reassignedPosition, ...reassignedPositions] : reassignedPositions
   const changes = {}
   if (canEditStatus && draft.status !== applicant.status) changes.status = draft.status
   if (canEditSalary && String(draft.expectedSalary) !== String(applicant.expectedSalary || '')) changes.expectedSalary = draft.expectedSalary
   if (canEditDecision && draft.interviewDecision !== (applicant.interviewDecision || '')) changes.interviewDecision = draft.interviewDecision
+  if (canEditReassigned && draft.reassignedPosition !== (applicant.reassignedPosition || '')) changes.reassignedPosition = draft.reassignedPosition
   const hasChanges = Object.keys(changes).length > 0
 
   const saveChanges = async () => {
@@ -475,14 +482,14 @@ function ApplicantProfile({ applicant, role, onUpdate }) {
         <h3 className="text-sm font-bold uppercase tracking-[0.11em] text-slate-500">Documents</h3>
         <Paperclip size={17} className="text-forest-700" />
       </div>
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+      <div className="mt-4 grid min-w-0 gap-4">
         <DocumentGroup title="CV" documents={documents.cv} emptyText="No CV attached" />
         <DocumentGroup title="Iqama" documents={documents.iqama} emptyText="No Iqama copy attached" />
         <DocumentGroup title="Licenses & certificates" documents={documents.licenses} emptyText="No related documents attached" />
       </div>
     </div>
-    {(canEditStatus || canEditSalary || canEditDecision) && <div className="mt-5 rounded-2xl bg-slate-50 p-4 xl:p-5">
-      <div className="grid gap-5 xl:grid-cols-2">
+    {(canEditStatus || canEditSalary || canEditDecision || canEditReassigned) && <div className="mt-5 rounded-2xl bg-slate-50 p-4 xl:p-5">
+      <div className="grid gap-5 lg:grid-cols-2">
         {canEditStatus && <Field label="Status">
           <div className="relative">
             <select value={draft.status} onChange={(event) => setDraft((current) => ({ ...current, status: event.target.value }))} className="field-input appearance-none pe-11">
@@ -497,14 +504,36 @@ function ApplicantProfile({ applicant, role, onUpdate }) {
             <span className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">SAR</span>
           </div>
         </Field>}
-        {canEditDecision && <Field label="Interview decision">
-          <div className="grid gap-2 sm:grid-cols-2">
+        {canEditDecision && <div className="lg:col-span-2">
+          <Field label="Interview decision">
+          <div className="grid gap-2 sm:grid-cols-4">
             {decisionOptions.map((decision) => (
               <button key={decision} type="button" onClick={() => setDraft((current) => ({ ...current, interviewDecision: decision }))} className={`min-h-11 rounded-xl border px-4 text-sm font-bold transition ${draft.interviewDecision === decision ? 'border-forest-700 bg-forest-800 text-white' : 'bg-white text-slate-700 hover:border-forest-300 hover:bg-forest-50'}`}>{decision}</button>
             ))}
           </div>
+          </Field>
+        </div>}
+        {canEditReassigned && <Field label="Re-assigned field">
+          <div className="relative">
+            <select value={draft.reassignedArea} onChange={(event) => setDraft((current) => ({ ...current, reassignedArea: event.target.value, reassignedPosition: '' }))} className="field-input appearance-none pe-11">
+              <option value="">Choose a field</option>
+              <option value="engineering">Engineering</option>
+              <option value="technical">Technical</option>
+              <option value="operations">Operations & Support</option>
+            </select>
+            <ChevronDown size={17} className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-slate-400" />
+          </div>
         </Field>}
-        {applicant.interviewDecision && <p className="rounded-xl bg-sand-100 px-4 py-3 text-sm font-semibold text-forest-900 xl:col-span-2">Current decision: {applicant.interviewDecision}</p>}
+        {canEditReassigned && <Field label="Re-assigned position">
+          <div className="relative">
+            <select value={draft.reassignedPosition} disabled={!draft.reassignedArea} onChange={(event) => setDraft((current) => ({ ...current, reassignedPosition: event.target.value }))} className="field-input appearance-none pe-11 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400">
+              <option value="">Choose a position</option>
+              {visibleReassignedPositions.map((position) => <option key={position} value={position}>{position}</option>)}
+            </select>
+            <ChevronDown size={17} className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-slate-400" />
+          </div>
+        </Field>}
+        {applicant.interviewDecision && <p className="rounded-xl bg-sand-100 px-4 py-3 text-sm font-semibold text-forest-900 lg:col-span-2">Current decision: {applicant.interviewDecision}</p>}
       </div>
       <div className="mt-5 flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
         <span className="text-sm font-semibold text-slate-500">{hasChanges ? 'Unsaved changes' : 'Saved'}</span>
@@ -522,18 +551,18 @@ function ProfileItem({ label, value }) {
 }
 
 function DocumentGroup({ title, documents, emptyText }) {
-  return <div>
+  return <div className="min-w-0">
     <p className="text-xs font-bold uppercase tracking-[0.11em] text-slate-400">{title}</p>
     <div className="mt-2 grid gap-2">
-      {documents?.length ? documents.map((document) => <a key={document.id} href={document.url} target="_blank" rel="noreferrer" className="flex min-h-12 items-center justify-between gap-3 rounded-xl border bg-white px-3 py-2 text-sm transition hover:border-forest-300 hover:bg-forest-50">
-        <span className="flex min-w-0 items-center gap-3">
+      {documents?.length ? documents.map((document) => <a key={document.id} href={document.url} target="_blank" rel="noreferrer" className="flex min-h-14 min-w-0 items-center rounded-xl border bg-white px-3 py-2 text-sm transition hover:border-forest-300 hover:bg-forest-50">
+        <span className="flex min-w-0 flex-1 items-center gap-3 overflow-hidden">
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-forest-50 text-forest-700"><FileCheck2 size={17} /></span>
-          <span className="min-w-0">
+          <span className="min-w-0 flex-1">
             <span className="block truncate font-semibold text-slate-800">{document.originalName}</span>
             <span className="mt-0.5 block text-xs text-slate-500">{formatFileSize(document.size)}</span>
           </span>
         </span>
-        <span className="shrink-0 text-xs font-bold text-forest-700">View</span>
+        <span className="ml-3 shrink-0 text-xs font-bold text-forest-700">View</span>
       </a>) : <p className="rounded-xl border border-dashed bg-white px-3 py-3 text-sm text-slate-400">{emptyText}</p>}
     </div>
   </div>
