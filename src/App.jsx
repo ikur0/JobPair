@@ -417,15 +417,16 @@ function ApplicantProfile({ applicant, role, onUpdate }) {
 
   useEffect(() => {
     if (!applicant) return
-    const reassignedArea = Object.entries(roles).find(([, positions]) => positions.includes(applicant.reassignedPosition))?.[0] || (roles[applicant.area] ? applicant.area : '')
+    const currentReassignmentPosition = applicant.reassignedPosition || applicant.position || ''
+    const reassignedArea = Object.entries(roles).find(([, positions]) => positions.includes(currentReassignmentPosition))?.[0] || (roles[applicant.area] ? applicant.area : '')
     setDraft({
       status: applicant.status || '',
       expectedSalary: applicant.expectedSalary == null ? '' : String(applicant.expectedSalary),
       interviewDecision: applicant.interviewDecision || '',
       reassignedArea,
-      reassignedPosition: applicant.reassignedPosition || '',
+      reassignedPosition: currentReassignmentPosition,
     })
-  }, [applicant?.id, applicant?.area, applicant?.status, applicant?.expectedSalary, applicant?.interviewDecision, applicant?.reassignedPosition])
+  }, [applicant?.id, applicant?.area, applicant?.position, applicant?.status, applicant?.expectedSalary, applicant?.interviewDecision, applicant?.reassignedPosition])
 
   if (!applicant) {
     return <section className="motion-card grid min-h-[420px] place-items-center rounded-3xl border border-white/80 bg-white/95 p-8 text-center shadow-[0_28px_80px_rgba(18,21,62,0.28)]">
@@ -445,11 +446,12 @@ function ApplicantProfile({ applicant, role, onUpdate }) {
   const visibleStatusOptions = draft.status && !statusOptions.includes(draft.status) ? [draft.status, ...statusOptions] : statusOptions
   const reassignedPositions = draft.reassignedArea ? roles[draft.reassignedArea] || [] : []
   const visibleReassignedPositions = draft.reassignedPosition && !reassignedPositions.includes(draft.reassignedPosition) ? [draft.reassignedPosition, ...reassignedPositions] : reassignedPositions
+  const currentReassignmentPosition = applicant.reassignedPosition || applicant.position || ''
   const changes = {}
   if (canEditStatus && draft.status !== applicant.status) changes.status = draft.status
   if (canEditSalary && String(draft.expectedSalary) !== String(applicant.expectedSalary || '')) changes.expectedSalary = draft.expectedSalary
   if (canEditDecision && draft.interviewDecision !== (applicant.interviewDecision || '')) changes.interviewDecision = draft.interviewDecision
-  if (canEditReassigned && draft.reassignedPosition !== (applicant.reassignedPosition || '')) changes.reassignedPosition = draft.reassignedPosition
+  if (canEditReassigned && draft.reassignedPosition !== currentReassignmentPosition) changes.reassignedPosition = draft.reassignedPosition
   const hasChanges = Object.keys(changes).length > 0
 
   const saveChanges = async () => {
