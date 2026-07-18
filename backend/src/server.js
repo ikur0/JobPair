@@ -112,6 +112,24 @@ function requireRole(...roles) {
   }
 }
 
+function csvValue(value) {
+  const text = value == null ? '' : String(value)
+  return `"${text.replaceAll('"', '""')}"`
+}
+
+function staffUsersCsv(users) {
+  const headers = ['Full name', 'Email', 'Role', 'Active', 'Created at', 'Updated at']
+  const rows = users.map((user) => [
+    user.fullName,
+    user.email,
+    user.role,
+    user.isActive ? 'Yes' : 'No',
+    user.createdAt?.toISOString?.() || user.createdAt,
+    user.updatedAt?.toISOString?.() || user.updatedAt,
+  ])
+  return [headers, ...rows].map((row) => row.map(csvValue).join(',')).join('\r\n')
+}
+
 const workiomBulkSyncJob = {
   id: null,
   status: 'idle',
@@ -306,15 +324,22 @@ app.post('/api/staff/users', requireStaff, requireRole('admin'), async (req, res
 
 app.get('/api/staff/users', requireStaff, requireRole('admin'), async (req, res, next) => {
   try {
+    const query = String(req.query.query || '').trim()
     const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1)
     const pageSize = Math.min(50, Math.max(10, Number.parseInt(req.query.pageSize, 10) || 20))
     const offset = (page - 1) * pageSize
     const pool = await getPool()
-
-    const result = await pool.request()
+    const request = pool.request()
       .input('offset', sql.Int, offset)
       .input('pageSize', sql.Int, pageSize)
-      .query(`
+    let where = ''
+
+    if (query) {
+      request.input('query', sql.NVarChar(320), `%${query}%`)
+      where = 'WHERE FullName LIKE @query OR Email LIKE @query'
+    }
+
+    const result = await request.query(`
         SELECT COUNT(*) OVER() AS totalCount,
           Id AS id,
           FullName AS fullName,
@@ -324,6 +349,7 @@ app.get('/api/staff/users', requireStaff, requireRole('admin'), async (req, res,
           CreatedAt AS createdAt,
           UpdatedAt AS updatedAt
         FROM dbo.StaffUsers
+        ${where}
         ORDER BY CreatedAt DESC
         OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY
       `)
@@ -331,6 +357,43 @@ app.get('/api/staff/users', requireStaff, requireRole('admin'), async (req, res,
     const total = result.recordset[0]?.totalCount || 0
     const users = result.recordset.map(({ totalCount, ...user }) => user)
     res.json({ users, page, pageSize, total, totalPages: Math.max(1, Math.ceil(total / pageSize)) })
+  } catch (error) {
+    next(error)
+  }
+})
+
+app.get('/api/staff/users/report.csv', requireStaff, requireRole('admin'), async (req, res, next) => {
+  try {
+    const query = String(req.query.query || '').trim()
+    const pool = await getPool()
+    const request = pool.request()
+    let where = ''
+
+    if (query) {
+      request.input('query', sql.NVarChar(320), `%${query}%`)
+      where = 'WHERE FullName LIKE @query OR Email LIKE @query'
+    }
+
+    const result = await request.query(`
+      SELECT
+        FullName AS fullName,
+        Email AS email,
+        Role AS role,
+        IsActive AS isActive,
+        CreatedAt AS createdAt,
+        UpdatedAt AS updatedAt
+      FROM dbo.StaffUsers
+      ${where}
+      ORDER BY CreatedAt DESC
+    `)
+
+    const filename = `staff-users-${new Date().toISOString().slice(0, 10)}.csv`
+    res.set({
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Cache-Control': 'no-store',
+    })
+    res.send(`\uFEFF${staffUsersCsv(result.recordset)}`)
   } catch (error) {
     next(error)
   }
@@ -420,6 +483,54 @@ async function loadApplicantDocuments(pool, applicantId) {
   }, { cv: [], iqama: [], licenses: [] })
 }
 
+async function loadApplicantReviewers(pool, applicantId) {
+  const result = await pool.request()
+    .input('applicantId', sql.UniqueIdentifier, applicantId)
+    .query(`
+      WITH ReviewEvents AS (
+        SELECT
+          CASE
+            WHEN Audit.FieldName IN (N'status', N'expectedSalary') THEN N'screening'
+            WHEN Audit.FieldName IN (N'interviewDecision', N'reassignedPosition') THEN N'interview'
+          END AS reviewType,
+          Audit.FieldName AS fieldName,
+          Audit.OldValue AS oldValue,
+          Audit.NewValue AS newValue,
+          Audit.CreatedAt AS changedAt,
+          Staff.FullName AS staffName,
+          Staff.Email AS staffEmail,
+          Staff.Role AS staffRole,
+          ROW_NUMBER() OVER (
+            PARTITION BY CASE
+              WHEN Audit.FieldName IN (N'status', N'expectedSalary') THEN N'screening'
+              WHEN Audit.FieldName IN (N'interviewDecision', N'reassignedPosition') THEN N'interview'
+            END
+            ORDER BY Audit.CreatedAt DESC
+          ) AS rowNumber
+        FROM dbo.ApplicantAuditEvents Audit
+        INNER JOIN dbo.StaffUsers Staff ON Staff.Id = Audit.StaffUserId
+        WHERE Audit.ApplicantId = @applicantId
+          AND Audit.FieldName IN (N'status', N'expectedSalary', N'interviewDecision', N'reassignedPosition')
+      )
+      SELECT reviewType, fieldName, oldValue, newValue, changedAt, staffName, staffEmail, staffRole
+      FROM ReviewEvents
+      WHERE rowNumber = 1
+    `)
+
+  return result.recordset.reduce((reviewers, event) => ({
+    ...reviewers,
+    [event.reviewType]: {
+      fieldName: event.fieldName,
+      oldValue: event.oldValue,
+      newValue: event.newValue,
+      changedAt: event.changedAt,
+      staffName: event.staffName,
+      staffEmail: event.staffEmail,
+      staffRole: event.staffRole,
+    },
+  }), { screening: null, interview: null })
+}
+
 app.get('/api/staff/applicants', requireStaff, async (req, res, next) => {
   try {
     const query = String(req.query.query || '').trim()
@@ -468,6 +579,7 @@ app.get('/api/staff/applicants/:id', requireStaff, async (req, res, next) => {
     const applicant = result.recordset[0]
     if (!applicant) return res.status(404).json({ message: 'Applicant not found.' })
     applicant.documents = await loadApplicantDocuments(pool, req.params.id)
+    applicant.reviewers = await loadApplicantReviewers(pool, req.params.id)
     res.json({ applicant })
   } catch (error) {
     next(error)
@@ -654,6 +766,7 @@ app.patch('/api/staff/applicants/:id', requireStaff, async (req, res, next) => {
       .query(`${applicantSelect()} WHERE Id = @id`)
     const applicant = updatedResult.recordset[0]
     applicant.documents = await loadApplicantDocuments(pool, req.params.id)
+    applicant.reviewers = await loadApplicantReviewers(pool, req.params.id)
     try {
       await sendApplicantReviewToWorkiom({ applicant, staff: req.staff, changes: updates })
     } catch (error) {

@@ -286,6 +286,17 @@ function formatFileSize(size) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
 
+function formatReviewDate(value) {
+  if (!value) return ''
+  return new Intl.DateTimeFormat('en', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(value))
+}
+
 function StaffDashboard({ user, onSignOut, initialProfileId }) {
   const [query, setQuery] = useState('')
   const [applicants, setApplicants] = useState([])
@@ -443,6 +454,7 @@ function ApplicantProfile({ applicant, role, onUpdate }) {
   const canEditDecision = role === 'interviewer' || role === 'admin'
   const canEditReassigned = role === 'interviewer' || role === 'admin'
   const documents = applicant.documents || { cv: [], iqama: [], licenses: [] }
+  const reviewers = applicant.reviewers || { screening: null, interview: null }
   const visibleStatusOptions = draft.status && !statusOptions.includes(draft.status) ? [draft.status, ...statusOptions] : statusOptions
   const reassignedPositions = draft.reassignedArea ? roles[draft.reassignedArea] || [] : []
   const visibleReassignedPositions = draft.reassignedPosition && !reassignedPositions.includes(draft.reassignedPosition) ? [draft.reassignedPosition, ...reassignedPositions] : reassignedPositions
@@ -478,6 +490,10 @@ function ApplicantProfile({ applicant, role, onUpdate }) {
       <ProfileItem label="Mobile" value={applicant.mobile} />
       <ProfileItem label="Current salary" value={`${applicant.currentSalary || 0} SAR`} />
       <ProfileItem label="Expected salary" value={`${applicant.expectedSalary || 0} SAR`} />
+    </div>
+    <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <ReviewerItem label="Screening by" reviewer={reviewers.screening} emptyText="No screening activity yet" />
+      <ReviewerItem label="Interview by" reviewer={reviewers.interview} emptyText="No interview activity yet" />
     </div>
     <div className="mt-5 rounded-2xl bg-slate-50 p-4 xl:p-5">
       <div className="flex items-center justify-between gap-3">
@@ -552,6 +568,18 @@ function ProfileItem({ label, value }) {
   </div>
 }
 
+function ReviewerItem({ label, reviewer, emptyText }) {
+  return <div className="min-w-0 rounded-2xl bg-slate-50 p-4">
+    <span className="block text-xs font-bold uppercase tracking-[0.11em] text-slate-400">{label}</span>
+    {reviewer ? <>
+      <span className="mt-2 block break-words text-sm font-semibold text-slate-900">{reviewer.staffName}</span>
+      <span className="mt-1 block break-words text-xs text-slate-500">{reviewer.staffEmail}</span>
+      <span className="mt-2 block text-xs font-semibold text-forest-800">{reviewer.newValue || reviewer.fieldName}</span>
+      <span className="mt-1 block text-xs text-slate-400">{formatReviewDate(reviewer.changedAt)}</span>
+    </> : <span className="mt-2 block text-sm font-semibold text-slate-400">{emptyText}</span>}
+  </div>
+}
+
 function DocumentGroup({ title, documents, emptyText }) {
   return <div className="min-w-0">
     <p className="text-xs font-bold uppercase tracking-[0.11em] text-slate-400">{title}</p>
@@ -591,6 +619,7 @@ function SyncMetric({ label, value }) {
 function StaffUsersPage({ user, onSignOut }) {
   const [users, setUsers] = useState([])
   const [page, setPage] = useState(1)
+  const [userSearch, setUserSearch] = useState('')
   const [pagination, setPagination] = useState({ page: 1, pageSize: 20, total: 0, totalPages: 1 })
   const [newUser, setNewUser] = useState({ fullName: '', email: '', role: 'screener', password: '' })
   const [syncJob, setSyncJob] = useState(null)
@@ -604,7 +633,9 @@ function StaffUsersPage({ user, onSignOut }) {
     setIsLoading(true)
     setError('')
     try {
-      const response = await fetch(`${API_URL}/api/staff/users?page=${page}&pageSize=20`, { headers: { Authorization: `Bearer ${user.token}` } })
+      const params = new URLSearchParams({ page: String(page), pageSize: '20' })
+      if (userSearch.trim()) params.set('query', userSearch.trim())
+      const response = await fetch(`${API_URL}/api/staff/users?${params}`, { headers: { Authorization: `Bearer ${user.token}` } })
       const result = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(result.message || 'Could not load users.')
       setUsers(result.users || [])
@@ -618,7 +649,7 @@ function StaffUsersPage({ user, onSignOut }) {
 
   useEffect(() => {
     loadUsers()
-  }, [page])
+  }, [page, userSearch])
 
   const loadSyncJob = async ({ silent = false } = {}) => {
     if (!silent) {
@@ -725,6 +756,29 @@ function StaffUsersPage({ user, onSignOut }) {
     setMessage(`${result.user.email} is now ${result.user.isActive ? 'enabled' : 'disabled'}.`)
   }
 
+  const exportStaffUsersCsv = async () => {
+    setError('')
+    const params = new URLSearchParams()
+    if (userSearch.trim()) params.set('query', userSearch.trim())
+    const response = await fetch(`${API_URL}/api/staff/users/report.csv${params.toString() ? `?${params}` : ''}`, {
+      headers: { Authorization: `Bearer ${user.token}` },
+    })
+    if (!response.ok) {
+      const result = await response.json().catch(() => ({}))
+      setError(result.message || 'Could not export staff users.')
+      return
+    }
+    const blob = await response.blob()
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `staff-users-${new Date().toISOString().slice(0, 10)}.csv`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  }
+
   const syncProgress = syncJob?.total ? Math.round((syncJob.processed / syncJob.total) * 100) : 0
   const syncIsRunning = syncJob?.status === 'running' || syncJob?.status === 'stopping'
 
@@ -779,7 +833,17 @@ function StaffUsersPage({ user, onSignOut }) {
         </div>
       </section>
       <section className="motion-card rounded-3xl border border-white/80 bg-white/95 p-5 shadow-[0_28px_80px_rgba(18,21,62,0.28)] sm:p-7">
-        <h2 className="text-2xl font-bold tracking-[-0.025em] text-slate-900">Users</h2>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h2 className="text-2xl font-bold tracking-[-0.025em] text-slate-900">Users</h2>
+            <p className="mt-1 text-sm text-slate-500">Search staff by name or email.</p>
+          </div>
+          <button type="button" onClick={exportStaffUsersCsv} className="h-11 rounded-xl border bg-white px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50">Export CSV</button>
+        </div>
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+          <input className="field-input" value={userSearch} onChange={(event) => { setUserSearch(event.target.value); setPage(1) }} placeholder="Search staff name or email" />
+          {userSearch && <button type="button" onClick={() => { setUserSearch(''); setPage(1) }} className="h-12 rounded-xl border bg-white px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50">Clear</button>}
+        </div>
         <div className="mt-5 grid gap-3">
           {isLoading && <p className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">Loading users...</p>}
           {!isLoading && users.map((staffUser) => <div key={staffUser.id} className={`rounded-2xl border bg-white p-4 ${staffUser.isActive ? '' : 'opacity-60'}`}>
