@@ -654,9 +654,15 @@ app.patch('/api/staff/applicants/:id', requireStaff, async (req, res, next) => {
       .query(`${applicantSelect()} WHERE Id = @id`)
     const applicant = updatedResult.recordset[0]
     applicant.documents = await loadApplicantDocuments(pool, req.params.id)
-    sendApplicantReviewToWorkiom({ applicant, staff: req.staff, changes: updates }).catch((error) => {
+    try {
+      await sendApplicantReviewToWorkiom({ applicant, staff: req.staff, changes: updates })
+    } catch (error) {
       console.error(`Workiom review webhook failed for application ${applicant.reference}:`, error)
-    })
+      return res.status(502).json({
+        message: 'Applicant was saved, but Workiom could not be updated. Check the Workiom automation mapping and try sync again.',
+        applicant,
+      })
+    }
     res.json({ applicant })
   } catch (error) {
     next(error)

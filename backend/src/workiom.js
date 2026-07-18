@@ -36,11 +36,34 @@ async function postToWorkiom(webhookUrl, payload, label, attempt = 1) {
   }
 }
 
-function reviewWebhookUrlFor({ staff, changes }) {
-  if (staff.role === 'interviewer') return config.workiom.interviewWebhookUrl
-  if (staff.role === 'screener') return config.workiom.screenerWebhookUrl
-  if (changes.some((change) => ['interviewDecision', 'reassignedPosition'].includes(change.apiField))) return config.workiom.interviewWebhookUrl
-  return config.workiom.screenerWebhookUrl
+function reviewWebhookTargetsFor({ staff, changes }) {
+  const targets = []
+  const addTarget = (webhookUrl, label) => {
+    if (!targets.some((target) => target.webhookUrl === webhookUrl)) {
+      targets.push({ webhookUrl, label })
+    }
+  }
+
+  if (staff.role === 'screener') {
+    addTarget(config.workiom.screenerWebhookUrl, 'screener')
+    return targets
+  }
+
+  if (staff.role === 'interviewer') {
+    addTarget(config.workiom.interviewWebhookUrl, 'interview')
+    return targets
+  }
+
+  if (changes.some((change) => ['status', 'expectedSalary'].includes(change.apiField))) {
+    addTarget(config.workiom.screenerWebhookUrl, 'screener')
+  }
+
+  if (changes.some((change) => ['interviewDecision', 'reassignedPosition'].includes(change.apiField))) {
+    addTarget(config.workiom.interviewWebhookUrl, 'interview')
+  }
+
+  if (!targets.length) addTarget(config.workiom.screenerWebhookUrl, 'screener')
+  return targets
 }
 
 const workiomScreeningValues = new Set(['Rejected', 'Recommended', 'Shortlisted', 'Over Budget'])
@@ -73,6 +96,7 @@ function buildApplicationPayload(application, { event = 'application.submitted',
   const reassignedField = reassignmentFieldForPosition(reassignedPosition)
   const screening = workiomChoice(application.status, workiomScreeningValues)
   const interview = workiomChoice(application.interviewDecision, workiomInterviewValues)
+  const applicationStatus = application.applicationStatus || application.publicStatus || 'New'
   return {
     event,
     syncMode,
@@ -99,9 +123,13 @@ function buildApplicationPayload(application, { event = 'application.submitted',
     preferredLanguage: application.language,
     consentGiven: true,
     submittedAt: application.submittedAt,
-    status: application.status || 'new',
+    status: applicationStatus,
+    Status: applicationStatus,
+    applicationStatus,
     screening,
     Screening: screening,
+    screeningValue: screening,
+    ScreeningValue: screening,
     screeningStatus: screening,
     screeningNewValue: screening,
     ScreeningNewValue: screening,
@@ -138,6 +166,7 @@ export async function sendApplicationToWorkiom(application) {
 }
 
 export async function sendApplicantSnapshotToWorkiom({ applicant, staff }) {
+  const hasDedicatedBulkSyncWebhook = Boolean(config.workiom.bulkSyncWebhookUrl)
   const payload = buildApplicationPayload({
     id: applicant.id,
     applicantId: applicant.id,
@@ -158,8 +187,15 @@ export async function sendApplicantSnapshotToWorkiom({ applicant, staff }) {
     documents: applicant.documents || { cv: [], iqama: [], licenses: [] },
     syncedByName: staff?.fullName,
     syncedByEmail: staff?.email,
-  }, { event: 'application.syncUpdate', syncMode: 'updateOnly' })
+  }, {
+    event: hasDedicatedBulkSyncWebhook ? 'application.dbUpload' : 'application.syncUpdate',
+    syncMode: hasDedicatedBulkSyncWebhook ? 'upsert' : 'updateOnly',
+  })
 
+  payload.source = 'database'
+  payload.Source = 'database'
+  payload.uploadSource = 'dbo.Applicants'
+  payload.createIfMissing = hasDedicatedBulkSyncWebhook
   payload.syncedByName = staff?.fullName || ''
   payload.syncedByEmail = staff?.email || ''
   payload.syncedAt = new Date().toISOString()
@@ -171,7 +207,18 @@ export async function sendApplicantSnapshotToWorkiom({ applicant, staff }) {
     payload[`licensesUrl${index}`] = url
   }
 
+  if (hasDedicatedBulkSyncWebhook) {
+    await postToWorkiom(config.workiom.bulkSyncWebhookUrl, payload, 'bulk sync')
+    return
+  }
+
   await postToWorkiom(config.workiom.applicantWebhookUrl, payload, 'applicant sync')
+  if (payload.Screening !== 'None') {
+    await postToWorkiom(config.workiom.screenerWebhookUrl, payload, 'screener sync')
+  }
+  if (payload.Interview !== 'None' || payload.reassignedPosition) {
+    await postToWorkiom(config.workiom.interviewWebhookUrl, payload, 'interview sync')
+  }
 }
 
 export async function sendApplicantReviewToWorkiom({ applicant, staff, changes }) {
@@ -194,9 +241,13 @@ export async function sendApplicantReviewToWorkiom({ applicant, staff, changes }
     email: applicant.email,
     currentSalary: applicant.currentSalary,
     expectedSalary: applicant.expectedSalary,
-    status: applicant.status,
+    status: 'New',
+    Status: 'New',
+    applicationStatus: 'New',
     screening,
     Screening: screening,
+    screeningValue: screening,
+    ScreeningValue: screening,
     screeningStatus: screening,
     screeningNewValue: screening,
     ScreeningNewValue: screening,
@@ -236,7 +287,6 @@ export async function sendApplicantReviewToWorkiom({ applicant, staff, changes }
     }
   }
 
-  const webhookUrl = reviewWebhookUrlFor({ staff, changes })
-  const label = webhookUrl === config.workiom.interviewWebhookUrl ? 'interview' : 'screener'
-  await postToWorkiom(webhookUrl, payload, label)
+  const targets = reviewWebhookTargetsFor({ staff, changes })
+  await Promise.all(targets.map((target) => postToWorkiom(target.webhookUrl, payload, target.label)))
 }
