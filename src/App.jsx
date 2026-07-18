@@ -581,14 +581,24 @@ function Pagination({ page, totalPages, total, onPageChange }) {
   </div>
 }
 
+function SyncMetric({ label, value }) {
+  return <div className="rounded-xl bg-white px-2 py-3 ring-1 ring-slate-200">
+    <span className="block text-lg font-bold text-slate-900">{value}</span>
+    <span className="mt-1 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400">{label}</span>
+  </div>
+}
+
 function StaffUsersPage({ user, onSignOut }) {
   const [users, setUsers] = useState([])
   const [page, setPage] = useState(1)
   const [pagination, setPagination] = useState({ page: 1, pageSize: 20, total: 0, totalPages: 1 })
   const [newUser, setNewUser] = useState({ fullName: '', email: '', role: 'screener', password: '' })
+  const [syncJob, setSyncJob] = useState(null)
+  const [syncMessage, setSyncMessage] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const [isSyncBusy, setIsSyncBusy] = useState(false)
 
   const loadUsers = async () => {
     setIsLoading(true)
@@ -610,6 +620,33 @@ function StaffUsersPage({ user, onSignOut }) {
     loadUsers()
   }, [page])
 
+  const loadSyncJob = async ({ silent = false } = {}) => {
+    if (!silent) {
+      setIsSyncBusy(true)
+      setError('')
+    }
+    try {
+      const response = await fetch(`${API_URL}/api/staff/workiom/resync/bulk`, { headers: { Authorization: `Bearer ${user.token}` } })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(result.message || 'Could not load Workiom sync status.')
+      setSyncJob(result.job || null)
+    } catch (syncError) {
+      if (!silent) setError(syncError.message)
+    } finally {
+      if (!silent) setIsSyncBusy(false)
+    }
+  }
+
+  useEffect(() => {
+    loadSyncJob({ silent: true })
+  }, [])
+
+  useEffect(() => {
+    if (syncJob?.status !== 'running' && syncJob?.status !== 'stopping') return undefined
+    const timer = setInterval(() => loadSyncJob({ silent: true }), 3000)
+    return () => clearInterval(timer)
+  }, [syncJob?.status])
+
   const createStaffUser = async (event) => {
     event.preventDefault()
     setError('')
@@ -629,6 +666,67 @@ function StaffUsersPage({ user, onSignOut }) {
     setPage(1)
     loadUsers()
   }
+
+  const startWorkiomBulkSync = async () => {
+    setIsSyncBusy(true)
+    setError('')
+    setSyncMessage('')
+    try {
+      const response = await fetch(`${API_URL}/api/staff/workiom/resync/bulk`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${user.token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pageSize: 25, delayMs: 1500 }),
+      })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(result.message || 'Could not start Workiom bulk sync.')
+      setSyncJob(result.job || null)
+      setSyncMessage(result.message || 'Workiom bulk sync started.')
+    } catch (syncError) {
+      setError(syncError.message)
+    } finally {
+      setIsSyncBusy(false)
+    }
+  }
+
+  const stopWorkiomBulkSync = async () => {
+    setIsSyncBusy(true)
+    setError('')
+    setSyncMessage('')
+    try {
+      const response = await fetch(`${API_URL}/api/staff/workiom/resync/bulk/stop`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${user.token}` },
+      })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(result.message || 'Could not stop Workiom bulk sync.')
+      setSyncJob(result.job || null)
+      setSyncMessage(result.message || 'Workiom bulk sync is stopping.')
+    } catch (syncError) {
+      setError(syncError.message)
+    } finally {
+      setIsSyncBusy(false)
+    }
+  }
+
+  const setStaffUserActive = async (staffUser, isActive) => {
+    setError('')
+    setMessage('')
+    const response = await fetch(`${API_URL}/api/staff/users/${staffUser.id}`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${user.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ isActive }),
+    })
+    const result = await response.json().catch(() => ({}))
+    if (!response.ok) {
+      setError(result.message || 'Could not update user.')
+      return
+    }
+    setUsers((current) => current.map((item) => item.id === result.user.id ? result.user : item))
+    setMessage(`${result.user.email} is now ${result.user.isActive ? 'enabled' : 'disabled'}.`)
+  }
+
+  const syncProgress = syncJob?.total ? Math.round((syncJob.processed / syncJob.total) * 100) : 0
+  const syncIsRunning = syncJob?.status === 'running' || syncJob?.status === 'stopping'
 
   return <div className="app-shell flex min-h-screen min-h-[100dvh] flex-col">
     <header className="motion-header relative z-10 border-b border-white/10 bg-forest-950/35 backdrop-blur-xl">
@@ -653,18 +751,48 @@ function StaffUsersPage({ user, onSignOut }) {
         </form>
         {message && <p className="mt-4 rounded-xl bg-forest-50 px-4 py-3 text-sm font-semibold text-forest-800">{message}</p>}
         {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>}
+        <div className="mt-5 rounded-2xl bg-slate-50 p-4">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-bold tracking-[-0.02em] text-slate-900">Workiom sync</h2>
+              <p className="mt-1 text-sm leading-6 text-slate-500">Bulk update Workiom from the database.</p>
+            </div>
+            <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold uppercase text-forest-800 ring-1 ring-slate-200">{syncJob?.status || 'idle'}</span>
+          </div>
+          <div className="mt-4 h-2 overflow-hidden rounded-full bg-white">
+            <div className="h-full rounded-full bg-forest-700 transition-all" style={{ width: `${syncProgress}%` }} />
+          </div>
+          <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+            <SyncMetric label="Processed" value={syncJob?.processed || 0} />
+            <SyncMetric label="Synced" value={syncJob?.synced || 0} />
+            <SyncMetric label="Failed" value={syncJob?.failed || 0} />
+          </div>
+          <p className="mt-3 text-xs font-semibold text-slate-500">{syncJob?.total ? `${syncProgress}% · ${syncJob.processed} of ${syncJob.total}` : 'Ready to sync all applicants.'}</p>
+          {syncJob?.lastReference && <p className="mt-1 text-xs text-slate-500">Last: {syncJob.lastReference}</p>}
+          {syncMessage && <p className="mt-3 rounded-xl bg-forest-50 px-3 py-2 text-xs font-semibold text-forest-800">{syncMessage}</p>}
+          {syncJob?.errors?.length ? <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-700">Latest error: {syncJob.errors[syncJob.errors.length - 1].reference || 'Sync'} - {syncJob.errors[syncJob.errors.length - 1].message}</p> : null}
+          <div className="mt-4 grid gap-2 sm:grid-cols-3">
+            <button type="button" disabled={isSyncBusy || syncIsRunning} onClick={startWorkiomBulkSync} className="h-10 rounded-xl bg-forest-800 px-3 text-sm font-bold text-white transition hover:bg-forest-900 disabled:cursor-not-allowed disabled:opacity-50">Start bulk sync</button>
+            <button type="button" disabled={isSyncBusy} onClick={() => loadSyncJob()} className="h-10 rounded-xl border bg-white px-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60">Refresh</button>
+            <button type="button" disabled={isSyncBusy || !syncIsRunning} onClick={stopWorkiomBulkSync} className="h-10 rounded-xl border border-red-200 bg-white px-3 text-sm font-bold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50">Stop</button>
+          </div>
+        </div>
       </section>
       <section className="motion-card rounded-3xl border border-white/80 bg-white/95 p-5 shadow-[0_28px_80px_rgba(18,21,62,0.28)] sm:p-7">
         <h2 className="text-2xl font-bold tracking-[-0.025em] text-slate-900">Users</h2>
         <div className="mt-5 grid gap-3">
           {isLoading && <p className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">Loading users...</p>}
-          {!isLoading && users.map((staffUser) => <div key={staffUser.id} className="rounded-2xl border bg-white p-4">
+          {!isLoading && users.map((staffUser) => <div key={staffUser.id} className={`rounded-2xl border bg-white p-4 ${staffUser.isActive ? '' : 'opacity-60'}`}>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="font-semibold text-slate-900">{staffUser.fullName}</p>
                 <p className="mt-1 text-sm text-slate-500">{staffUser.email}</p>
               </div>
-              <span className="w-fit rounded-full bg-sand-100 px-2.5 py-1 text-xs font-semibold text-forest-800">{staffRoleLabels[staffUser.role]}</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="w-fit rounded-full bg-sand-100 px-2.5 py-1 text-xs font-semibold text-forest-800">{staffRoleLabels[staffUser.role]}</span>
+                <span className={`w-fit rounded-full px-2.5 py-1 text-xs font-semibold ${staffUser.isActive ? 'bg-forest-50 text-forest-800' : 'bg-red-50 text-red-700'}`}>{staffUser.isActive ? 'Active' : 'Disabled'}</span>
+                <button type="button" disabled={staffUser.id === user.id} onClick={() => setStaffUserActive(staffUser, !staffUser.isActive)} className={`h-9 rounded-xl border px-3 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${staffUser.isActive ? 'border-red-200 text-red-700 hover:bg-red-50' : 'border-forest-200 text-forest-800 hover:bg-forest-50'}`}>{staffUser.isActive ? 'Disable' : 'Enable'}</button>
+              </div>
             </div>
           </div>)}
           {!isLoading && !users.length && <p className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500">No users found.</p>}

@@ -1,6 +1,16 @@
 import { config } from './config.js'
 
-async function postToWorkiom(webhookUrl, payload, label) {
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function retryDelayMs(response, attempt) {
+  const retryAfter = Number(response.headers.get('retry-after'))
+  if (Number.isFinite(retryAfter) && retryAfter > 0) return retryAfter * 1000
+  return Math.min(60000, 5000 * attempt)
+}
+
+async function postToWorkiom(webhookUrl, payload, label, attempt = 1) {
   if (!webhookUrl) {
     console.warn(`Workiom ${label} webhook skipped because it is not configured.`)
     return
@@ -14,6 +24,12 @@ async function postToWorkiom(webhookUrl, payload, label) {
   })
 
   if (!response.ok) {
+    if ((response.status === 429 || response.status === 503) && attempt <= 5) {
+      const delayMs = retryDelayMs(response, attempt)
+      console.warn(`Workiom ${label} webhook received HTTP ${response.status}. Retrying in ${delayMs}ms.`)
+      await sleep(delayMs)
+      return postToWorkiom(webhookUrl, payload, label, attempt + 1)
+    }
     const responseBody = await response.text().catch(() => '')
     const detail = responseBody.slice(0, 500)
     throw new Error(`Workiom returned HTTP ${response.status}${detail ? `: ${detail}` : ''}`)
@@ -52,15 +68,29 @@ function reassignmentFieldForPosition(position) {
   return { key, label: key ? reassignmentFieldLabels[key] : '' }
 }
 
-export async function sendApplicationToWorkiom(application) {
-  const payload = {
-    event: 'application.submitted',
+function buildApplicationPayload(application, { event = 'application.submitted', syncMode = 'create' } = {}) {
+  const reassignedPosition = application.reassignedPosition || application.role || application.position || ''
+  const reassignedField = reassignmentFieldForPosition(reassignedPosition)
+  const screening = workiomChoice(application.status, workiomScreeningValues)
+  const interview = workiomChoice(application.interviewDecision, workiomInterviewValues)
+  return {
+    event,
+    syncMode,
+    action: syncMode,
+    updateOnly: syncMode === 'updateOnly',
+    lookupReference: application.reference,
+    lookupApplicationReference: application.reference,
     applicantId: application.applicantId || application.id,
     id: application.applicantId || application.id,
     reference: application.reference,
     applicationReference: application.reference,
+    applicantReference: application.reference,
     opportunityArea: application.area,
-    position: application.role,
+    fieldArea: application.area,
+    FieldArea: application.area,
+    position: application.role || application.position,
+    location: application.role || application.position,
+    Location: application.role || application.position,
     fullName: application.fullName,
     mobile: application.mobile,
     email: application.email,
@@ -69,21 +99,86 @@ export async function sendApplicationToWorkiom(application) {
     preferredLanguage: application.language,
     consentGiven: true,
     submittedAt: application.submittedAt,
-    cvUrl: application.documents.cv,
-    iqamaUrl: application.documents.iqama,
+    status: application.status || 'new',
+    screening,
+    Screening: screening,
+    screeningStatus: screening,
+    screeningNewValue: screening,
+    ScreeningNewValue: screening,
+    interviewDecision: application.interviewDecision || '',
+    interview,
+    Interview: interview,
+    interviewNewValue: interview,
+    InterviewNewValue: interview,
+    reassignedField: reassignedField.key,
+    ReassignedField: reassignedField.label,
+    reassignedFieldNewValue: reassignedField.key,
+    ReassignedFieldNewValue: reassignedField.label,
+    reassignedPosition,
+    ReassignedPosition: reassignedPosition,
+    reassignedPositionNewValue: reassignedPosition,
+    ReassignedPositionNewValue: reassignedPosition,
+    updatedAt: application.updatedAt || application.submittedAt,
+    cvUrl: Array.isArray(application.documents?.cv) ? application.documents.cv[0]?.url || '' : application.documents?.cv,
+    iqamaUrl: Array.isArray(application.documents?.iqama) ? application.documents.iqama[0]?.url || '' : application.documents?.iqama,
   }
+}
 
-  for (const [index, url] of (application.documents.licenses || []).entries()) {
+export async function sendApplicationToWorkiom(application) {
+  const payload = buildApplicationPayload(application)
+
+  const licenseUrls = Array.isArray(application.documents?.licenses)
+    ? application.documents.licenses.map((document) => typeof document === 'string' ? document : document.url)
+    : []
+  for (const [index, url] of licenseUrls.entries()) {
     payload[`licensesUrl${index}`] = url
   }
 
   await postToWorkiom(config.workiom.applicantWebhookUrl, payload, 'applicant')
 }
 
+export async function sendApplicantSnapshotToWorkiom({ applicant, staff }) {
+  const payload = buildApplicationPayload({
+    id: applicant.id,
+    applicantId: applicant.id,
+    reference: applicant.reference,
+    area: applicant.area,
+    position: applicant.position,
+    fullName: applicant.name,
+    mobile: applicant.mobile,
+    email: applicant.email,
+    currentSalary: applicant.currentSalary,
+    expectedSalary: applicant.expectedSalary,
+    language: applicant.preferredLanguage,
+    status: applicant.status,
+    interviewDecision: applicant.interviewDecision,
+    reassignedPosition: applicant.reassignedPosition || applicant.position,
+    submittedAt: applicant.submittedAt,
+    updatedAt: applicant.updatedAt,
+    documents: applicant.documents || { cv: [], iqama: [], licenses: [] },
+    syncedByName: staff?.fullName,
+    syncedByEmail: staff?.email,
+  }, { event: 'application.syncUpdate', syncMode: 'updateOnly' })
+
+  payload.syncedByName = staff?.fullName || ''
+  payload.syncedByEmail = staff?.email || ''
+  payload.syncedAt = new Date().toISOString()
+
+  const licenseUrls = Array.isArray(applicant.documents?.licenses)
+    ? applicant.documents.licenses.map((document) => typeof document === 'string' ? document : document.url)
+    : []
+  for (const [index, url] of licenseUrls.entries()) {
+    payload[`licensesUrl${index}`] = url
+  }
+
+  await postToWorkiom(config.workiom.applicantWebhookUrl, payload, 'applicant sync')
+}
+
 export async function sendApplicantReviewToWorkiom({ applicant, staff, changes }) {
   const screening = workiomChoice(applicant.status, workiomScreeningValues)
   const interview = workiomChoice(applicant.interviewDecision, workiomInterviewValues)
-  const reassignedField = reassignmentFieldForPosition(applicant.reassignedPosition)
+  const effectiveReassignedPosition = applicant.reassignedPosition || applicant.position || ''
+  const reassignedField = reassignmentFieldForPosition(effectiveReassignedPosition)
   const payload = {
     event: 'application.reviewUpdated',
     applicantId: applicant.id,
@@ -103,17 +198,21 @@ export async function sendApplicantReviewToWorkiom({ applicant, staff, changes }
     screening,
     Screening: screening,
     screeningStatus: screening,
+    screeningNewValue: screening,
+    ScreeningNewValue: screening,
     interviewDecision: applicant.interviewDecision,
     interview,
     Interview: interview,
+    interviewNewValue: interview,
+    InterviewNewValue: interview,
     reassignedField: reassignedField.key,
     ReassignedField: reassignedField.label,
     reassignedFieldNewValue: reassignedField.key,
     ReassignedFieldNewValue: reassignedField.label,
-    reassignedPosition: applicant.reassignedPosition,
-    ReassignedPosition: applicant.reassignedPosition || '',
-    reassignedPositionNewValue: applicant.reassignedPosition || '',
-    ReassignedPositionNewValue: applicant.reassignedPosition || '',
+    reassignedPosition: effectiveReassignedPosition,
+    ReassignedPosition: effectiveReassignedPosition,
+    reassignedPositionNewValue: effectiveReassignedPosition,
+    ReassignedPositionNewValue: effectiveReassignedPosition,
     preferredLanguage: applicant.preferredLanguage,
     reviewedByName: staff.fullName,
     reviewedByEmail: staff.email,

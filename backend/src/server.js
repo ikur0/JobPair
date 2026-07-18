@@ -11,7 +11,7 @@ import { getPool, sql } from './database.js'
 import { applicationUpload, UnsupportedFileTypeError } from './upload.js'
 import { validateApplication } from './validation.js'
 import { sendApplicationConfirmation } from './mailer.js'
-import { sendApplicantReviewToWorkiom, sendApplicationToWorkiom } from './workiom.js'
+import { sendApplicantReviewToWorkiom, sendApplicantSnapshotToWorkiom, sendApplicationToWorkiom } from './workiom.js'
 import { createDocumentUrl, createDocumentUrls, hasValidDocumentSignature } from './documentUrls.js'
 
 const app = express()
@@ -109,6 +109,103 @@ function requireRole(...roles) {
   return (req, res, next) => {
     if (!roles.includes(req.staff?.role)) return res.status(403).json({ message: 'You do not have permission for this action.' })
     return next()
+  }
+}
+
+const workiomBulkSyncJob = {
+  id: null,
+  status: 'idle',
+  startedAt: null,
+  finishedAt: null,
+  startedBy: null,
+  pageSize: 50,
+  total: 0,
+  processed: 0,
+  synced: 0,
+  failed: 0,
+  currentPage: 0,
+  totalPages: 0,
+  lastReference: null,
+  errors: [],
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function publicBulkSyncJob() {
+  return {
+    ...workiomBulkSyncJob,
+    errors: workiomBulkSyncJob.errors.slice(-25),
+  }
+}
+
+async function loadApplicantsForWorkiomSync(pool, page, pageSize) {
+  const offset = (page - 1) * pageSize
+  const result = await pool.request()
+    .input('offset', sql.Int, offset)
+    .input('pageSize', sql.Int, pageSize)
+    .query(`
+      SELECT COUNT(*) OVER() AS totalCount, *
+      FROM (${applicantSelect()}) AS Applicants
+      ORDER BY submittedAt ASC
+      OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY
+    `)
+
+  const total = result.recordset[0]?.totalCount || 0
+  const applicants = result.recordset.map(({ totalCount, ...applicant }) => applicant)
+  return { total, applicants }
+}
+
+async function runWorkiomBulkSync({ pageSize, delayMs, staff }) {
+  try {
+    const pool = await getPool()
+    let page = 1
+    let totalPages = 1
+
+    while (page <= totalPages && workiomBulkSyncJob.status === 'running') {
+      const { total, applicants } = await loadApplicantsForWorkiomSync(pool, page, pageSize)
+      workiomBulkSyncJob.total = total
+      totalPages = Math.max(1, Math.ceil(total / pageSize))
+      workiomBulkSyncJob.totalPages = totalPages
+      workiomBulkSyncJob.currentPage = page
+
+      if (!applicants.length) break
+
+      for (const applicant of applicants) {
+        if (workiomBulkSyncJob.status !== 'running') break
+        try {
+          applicant.documents = await loadApplicantDocuments(pool, applicant.id)
+          await sendApplicantSnapshotToWorkiom({ applicant, staff })
+          workiomBulkSyncJob.synced += 1
+          workiomBulkSyncJob.lastReference = applicant.reference
+        } catch (error) {
+          console.error(`Workiom bulk resync failed for application ${applicant.reference}:`, error)
+          workiomBulkSyncJob.failed += 1
+          workiomBulkSyncJob.errors.push({ id: applicant.id, reference: applicant.reference, message: error.message })
+          workiomBulkSyncJob.errors = workiomBulkSyncJob.errors.slice(-100)
+        } finally {
+          workiomBulkSyncJob.processed += 1
+        }
+
+        if (delayMs) await sleep(delayMs)
+      }
+
+      page += 1
+    }
+
+    if (workiomBulkSyncJob.status === 'running') {
+      workiomBulkSyncJob.status = 'completed'
+    }
+  } catch (error) {
+    console.error('Workiom bulk resync stopped:', error)
+    workiomBulkSyncJob.status = 'failed'
+    workiomBulkSyncJob.errors.push({ message: error.message })
+  } finally {
+    if (workiomBulkSyncJob.status === 'stopping') {
+      workiomBulkSyncJob.status = 'stopped'
+    }
+    workiomBulkSyncJob.finishedAt = new Date().toISOString()
   }
 }
 
@@ -239,6 +336,39 @@ app.get('/api/staff/users', requireStaff, requireRole('admin'), async (req, res,
   }
 })
 
+app.patch('/api/staff/users/:id', requireStaff, requireRole('admin'), async (req, res, next) => {
+  try {
+    const isActive = Boolean(req.body.isActive)
+    if (req.params.id === req.staff.id && !isActive) {
+      return res.status(422).json({ message: 'You cannot disable your own account.' })
+    }
+
+    const pool = await getPool()
+    const result = await pool.request()
+      .input('id', sql.UniqueIdentifier, req.params.id)
+      .input('isActive', sql.Bit, isActive)
+      .query(`
+        UPDATE dbo.StaffUsers
+        SET IsActive = @isActive, UpdatedAt = SYSUTCDATETIME()
+        OUTPUT
+          inserted.Id AS id,
+          inserted.FullName AS fullName,
+          inserted.Email AS email,
+          inserted.Role AS role,
+          inserted.IsActive AS isActive,
+          inserted.CreatedAt AS createdAt,
+          inserted.UpdatedAt AS updatedAt
+        WHERE Id = @id
+      `)
+
+    const updatedUser = result.recordset[0]
+    if (!updatedUser) return res.status(404).json({ message: 'User not found.' })
+    res.json({ user: updatedUser })
+  } catch (error) {
+    next(error)
+  }
+})
+
 function applicantSelect() {
   return `
     SELECT
@@ -342,6 +472,105 @@ app.get('/api/staff/applicants/:id', requireStaff, async (req, res, next) => {
   } catch (error) {
     next(error)
   }
+})
+
+app.post('/api/staff/workiom/resync', requireStaff, requireRole('admin'), async (req, res, next) => {
+  try {
+    const applicantId = String(req.body.applicantId || '').trim()
+    const page = Math.max(1, Number.parseInt(req.body.page, 10) || 1)
+    const pageSize = Math.min(100, Math.max(1, Number.parseInt(req.body.pageSize, 10) || 25))
+    const offset = (page - 1) * pageSize
+    const pool = await getPool()
+    const request = pool.request()
+      .input('offset', sql.Int, offset)
+      .input('pageSize', sql.Int, pageSize)
+
+    let where = ''
+    if (applicantId) {
+      request.input('applicantId', sql.UniqueIdentifier, applicantId)
+      where = 'WHERE id = @applicantId'
+    }
+
+    const result = await request.query(`
+      SELECT COUNT(*) OVER() AS totalCount, *
+      FROM (${applicantSelect()}) AS Applicants
+      ${where}
+      ORDER BY submittedAt ASC
+      OFFSET @offset ROWS FETCH NEXT @pageSize ROWS ONLY
+    `)
+
+    const total = result.recordset[0]?.totalCount || 0
+    const synced = []
+    const failed = []
+
+    for (const { totalCount, ...applicant } of result.recordset) {
+      try {
+        applicant.documents = await loadApplicantDocuments(pool, applicant.id)
+        await sendApplicantSnapshotToWorkiom({ applicant, staff: req.staff })
+        synced.push({ id: applicant.id, reference: applicant.reference })
+      } catch (error) {
+        console.error(`Workiom resync failed for application ${applicant.reference}:`, error)
+        failed.push({ id: applicant.id, reference: applicant.reference, message: error.message })
+      }
+    }
+
+    res.json({
+      message: 'Workiom resync batch finished.',
+      page,
+      pageSize,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+      synced,
+      failed,
+    })
+  } catch (error) {
+    next(error)
+  }
+})
+
+app.post('/api/staff/workiom/resync/bulk', requireStaff, requireRole('admin'), async (req, res) => {
+  if (workiomBulkSyncJob.status === 'running') {
+    return res.status(409).json({ message: 'A Workiom bulk resync is already running.', job: publicBulkSyncJob() })
+  }
+
+  const pageSize = Math.min(100, Math.max(1, Number.parseInt(req.body.pageSize, 10) || 50))
+  const delayMs = Math.min(10000, Math.max(1000, Number.parseInt(req.body.delayMs, 10) || 1500))
+
+  Object.assign(workiomBulkSyncJob, {
+    id: randomUUID(),
+    status: 'running',
+    startedAt: new Date().toISOString(),
+    finishedAt: null,
+    startedBy: {
+      id: req.staff.id,
+      fullName: req.staff.fullName,
+      email: req.staff.email,
+    },
+    pageSize,
+    total: 0,
+    processed: 0,
+    synced: 0,
+    failed: 0,
+    currentPage: 0,
+    totalPages: 0,
+    lastReference: null,
+    errors: [],
+  })
+
+  runWorkiomBulkSync({ pageSize, delayMs, staff: req.staff })
+  res.status(202).json({ message: 'Workiom bulk resync started.', job: publicBulkSyncJob() })
+})
+
+app.get('/api/staff/workiom/resync/bulk', requireStaff, requireRole('admin'), (_req, res) => {
+  res.json({ job: publicBulkSyncJob() })
+})
+
+app.post('/api/staff/workiom/resync/bulk/stop', requireStaff, requireRole('admin'), (_req, res) => {
+  if (workiomBulkSyncJob.status !== 'running') {
+    return res.status(409).json({ message: 'No Workiom bulk resync is running.', job: publicBulkSyncJob() })
+  }
+  workiomBulkSyncJob.status = 'stopping'
+  res.json({ message: 'Workiom bulk resync is stopping.', job: publicBulkSyncJob() })
 })
 
 app.patch('/api/staff/applicants/:id', requireStaff, async (req, res, next) => {
