@@ -9,6 +9,11 @@ import sederLogo from './assets/seder-logo.png'
 const API_URL = import.meta.env.VITE_API_URL || 'https://api.sedertravel.sa'
 const AUTH_STORAGE_KEY = 'jobpair.staffSession'
 const VENUE_MAP_URL = 'https://maps.app.goo.gl/9XNuysixvtCxacM56?g_st=ic'
+// Set to true to show the walk-in event card (date, time, venue) again.
+const SHOW_EVENT_CARD = false
+// Set to true to bring back the category cards (Engineering / Technical).
+// When false, the position dropdown lists every role from all categories in one list.
+const SHOW_CATEGORY_CARDS = false
 const MAX_FILE_SIZE = 10 * 1024 * 1024
 const MAX_LICENSE_FILES = 10
 const fullNamePattern = /^[\p{L}\p{M}]+(?:[ '\u2019-][\p{L}\p{M}]+)*$/u
@@ -32,27 +37,25 @@ function sanitizeSalary(value) {
 }
 
 const roles = {
-  engineering: ['Civil Engineering', 'Geological Engineering', 'Mechanical Engineering', 'Electrical Engineering', 'Communications Engineering', 'Electronics Engineering', 'Agricultural Engineering', 'HVAC Engineering', 'Engineering Supervision'],
-  technical: ['Civil Works', 'Electrical', 'HVAC', 'Plumbing', 'Fire Alarm Systems', 'Elevators & Escalators', 'Water Treatment', 'Pumps', 'Generators', 'Chiller Plant', 'Air Conditioning Controls', 'Electronics', 'Networking', 'IT Support', 'Data Center', 'PABX & Telephone Systems', 'Audio Visual (AV) Systems', 'Landscaping', 'Irrigation', 'Agricultural Pest Control', 'Masonry', 'Carpentry', 'Painting', 'Steel Fixing', 'Waterproofing', 'Gypsum & Plastering', 'Upholstery', 'Hydraulic Systems', 'Carpet Installation', 'Printing', 'Kitchen Equipment', 'Machine Operation'],
-  operations: ['Cleaning', 'Housekeeping', 'Laundry', 'General Services', 'Operations', 'Maintenance', 'Administration', 'Finance', 'Purchasing', 'Warehousing', 'Inventory Control', 'Data Entry', 'Secretarial', 'Drivers', 'Farming', 'Firefighting', 'Health, Safety & Environment (HSE)'],
+  engineering: ['BMS Engineer'],
+  technical: ['SCADA Automation Technician', 'BMS Technician', 'HVAC Technician'],
 }
 
 // The Urdu titles below come directly from the supplied recruitment document.
 const urduRoles = {
-  engineering: ['سول انجینئرنگ', 'جیولوجیکل انجینئرنگ', 'مکینیکل انجینئرنگ', 'الیکٹریکل انجینئرنگ', 'کمیونیکیشن انجینئرنگ', 'الیکٹرانکس انجینئرنگ', 'زرعی انجینئرنگ', 'HVAC انجینئرنگ', 'انجینئرنگ سپروائزری'],
-  technical: ['سول ورکس', 'الیکٹریکل', 'HVAC', 'پلمبنگ', 'فائر الارم سسٹمز', 'لفٹس اور ایسکلیٹرز', 'واٹر ٹریٹمنٹ', 'پمپس', 'جنریٹرز', 'چلر پلانٹ', 'ایئر کنڈیشننگ کنٹرول سسٹمز', 'الیکٹرانکس', 'نیٹ ورکنگ', 'آئی ٹی سپورٹ', 'ڈیٹا سینٹر', 'PABX اور ٹیلیفون سسٹمز', 'آڈیو ویژول (AV) سسٹمز', 'لینڈ اسکیپنگ', 'آبپاشی (Irrigation)', 'زرعی کیڑوں کا کنٹرول', 'مستری کا کام', 'بڑھئی کا کام', 'پینٹنگ', 'اسٹیل فکسنگ', 'واٹر پروفنگ', 'جپسم اور پلسترنگ', 'اپہولسٹری', 'ہائیڈرولک سسٹمز', 'کارپٹ انسٹالیشن', 'پرنٹنگ', 'کچن آلات', 'مشین آپریشن'],
-  operations: ['صفائی', 'ہاؤس کیپنگ', 'لانڈری', 'جنرل سروسز', 'آپریشنز', 'مینٹیننس', 'انتظامیہ', 'فنانس', 'پرچیزنگ', 'گودام (Warehousing)', 'انوینٹری کنٹرول', 'ڈیٹا انٹری', 'سیکریٹریل', 'ڈرائیورز', 'فارمنگ', 'فائر فائٹنگ', 'ہیلتھ، سیفٹی اینڈ انوائرمنٹ (HSE)'],
+  engineering: ['BMS انجینئر'],
+  technical: ['SCADA آٹومیشن ٹیکنیشن', 'BMS ٹیکنیشن', 'HVAC ٹیکنیشن'],
 }
 
 const copy = {
   en: {
     lang: 'English', dir: 'ltr', eyebrow: 'Build what comes next', title: 'Your next opportunity starts here.',
-    intro: 'We’re looking for talented engineering professionals to join our team across a range of engineering disciplines. Explore more opportunities through our upcoming recruitment posts!',
+    intro: 'We’re looking for talented professionals to join our team across a range of disciplines. Apply now!',
     hiring: 'Seder Group hiring', walkIn: 'Walk-in interview', eventDate: 'Friday, July 17', eventTime: '2:00 PM–9:00 PM', venue: 'Four Points by Sheraton Riyadh Khaldia', viewMap: 'Open in Google Maps',
     step1: 'Opportunity', step2: 'Your details', stepOf: (n) => `Step ${n} of 2`, chooseArea: 'Choose your field',
     chooseAreaHint: 'Select one area to see its available roles.', role: 'Position you’re applying for', rolePlaceholder: 'Select a position',
     engineering: 'Engineering', technical: 'Technical', operations: 'Operations & Support',
-    roleCounts: ['9 positions', '32 positions', '17 positions'], engineeringDesc: 'Available opportunities in engineering fields', technicalDesc: 'Available opportunities in technical fields', operationsDesc: 'Available opportunities in operations and support',
+    roleCounts: ['1 position', '3 positions'], engineeringDesc: 'Available opportunities in engineering fields', technicalDesc: 'Available opportunities in technical fields', operationsDesc: 'Available opportunities in operations and support',
     requirements: 'Eligibility', req1: 'Iqama profession must match the applied position.', req2: 'Valid SCE membership is required for engineers and technicians.', bring: 'Bring with you', bringItems: ['Original Iqama', 'Updated CV', 'Relevant certificates', 'Passport-size photo'],
     continue: 'Continue application', back: 'Back', submit: 'Submit application', name: 'Full name', namePh: 'As shown on your Iqama', mobile: 'Mobile number', mobilePh: '05X XXX XXXX', email: 'Email address', emailPh: 'name@example.com', currentSalary: 'Current salary', expectedSalary: 'Expected salary', salaryPh: 'Amount in SAR',
     cv: 'Curriculum vitae (CV)', iqama: 'Iqama copy', licenses: 'Related licenses or certificates', required: 'Required', optional: 'Optional', upload: 'Choose a file or drag it here', uploadHint: 'PDF, JPG or PNG — up to 10 MB', replace: 'Replace file',
@@ -62,10 +65,10 @@ const copy = {
   },
   tl: {
     lang: 'Filipino', dir: 'ltr', eyebrow: 'Buuin ang susunod', title: 'Dito nagsisimula ang iyong susunod na oportunidad.',
-    intro: 'Naghahanap kami ng mahuhusay at talentadong engineering professionals upang maging bahagi ng aming team sa iba’t ibang larangan ng engineering. Abangan ang aming mga susunod na recruitment posts para sa iba pang oportunidad sa trabaho!',
+    intro: 'Naghahanap kami ng mahuhusay at talentadong propesyonal upang maging bahagi ng aming team sa iba’t ibang larangan. Mag-apply na ngayon!',
     hiring: 'SEDER GROUP HIRING', walkIn: 'Walk-in interview', eventDate: 'Biyernes, Hulyo 17', eventTime: '2:00 PM–9:00 PM', venue: 'Four Points by Sheraton Riyadh Khaldia', viewMap: 'Buksan sa Google Maps',
     step1: 'Oportunidad', step2: 'Iyong detalye', stepOf: (n) => `Hakbang ${n} sa 2`, chooseArea: 'Piliin ang iyong larangan', chooseAreaHint: 'Pumili ng larangan para makita ang mga posisyon.', role: 'Posisyong inaaplayan', rolePlaceholder: 'Pumili ng posisyon',
-    engineering: 'Mga Oportunidad sa Engineering', technical: 'Mga Teknikal na Oportunidad', operations: 'Operations at Support', roleCounts: ['9 na posisyon', '32 posisyon', '17 posisyon'], engineeringDesc: 'Mga bakanteng posisyon sa mga larangan ng engineering', technicalDesc: 'Mga bakanteng posisyon sa mga teknikal na larangan', operationsDesc: 'Mga bakanteng posisyon sa operations at support',
+    engineering: 'Mga Oportunidad sa Engineering', technical: 'Mga Teknikal na Oportunidad', operations: 'Operations at Support', roleCounts: ['1 posisyon', '3 posisyon'], engineeringDesc: 'Mga bakanteng posisyon sa mga larangan ng engineering', technicalDesc: 'Mga bakanteng posisyon sa mga teknikal na larangan', operationsDesc: 'Mga bakanteng posisyon sa operations at support',
     requirements: 'Mga Kinakailangan', req1: 'Ang propesyon sa iyong Iqama ay dapat tumugma sa posisyong inaaplayan.', req2: 'May valid na membership sa Saudi Council of Engineers (SCE) para sa Engineers at Technicians.', bring: 'Dalhin ang mga sumusunod', bringItems: ['Orihinal na Iqama', 'Updated na CV / Resume', 'Mga kaugnay na sertipiko', 'Passport-size na larawan'],
     continue: 'Ituloy ang aplikasyon', back: 'Bumalik', submit: 'Ipasa ang aplikasyon', name: 'Buong pangalan', namePh: 'Gaya ng nasa iyong Iqama', mobile: 'Numero ng mobile', mobilePh: '05X XXX XXXX', email: 'Email address', emailPh: 'name@example.com', currentSalary: 'Kasalukuyang sahod', expectedSalary: 'Inaasahang sahod', salaryPh: 'Halaga sa SAR',
     cv: 'Curriculum vitae (CV)', iqama: 'Kopya ng Iqama', licenses: 'Kaugnay na lisensya o sertipiko', required: 'Kailangan', optional: 'Opsyonal', upload: 'Pumili o i-drag ang file dito', uploadHint: 'PDF, JPG o PNG — hanggang 10 MB', replace: 'Palitan ang file',
@@ -75,10 +78,10 @@ const copy = {
   },
   ar: {
     lang: 'العربية', dir: 'rtl', eyebrow: 'اصنع مستقبلك', title: 'مقابلات فورية.',
-    intro: 'نبحث عن مهنيين موهوبين للانضمام إلى فريقنا في مجموعة متنوعة من التخصصات الهندسية والفنية والتشغيلية. قدم الأن!',
+    intro: 'نبحث عن مهنيين موهوبين للانضمام إلى فريقنا في مجموعة متنوعة من التخصصات. قدم الأن!',
     hiring: 'مجموعة سدر تعلن عن فرص وظيفية', walkIn: 'مقابلات توظيف فورية', eventDate: 'الجمعة، 17 يوليو', eventTime: '2:00 م–9:00 م', venue: 'فور بوينتس باي شيراتون الرياض الخالدية', viewMap: 'فتح في خرائط Google',
     step1: 'الفرصة الوظيفية', step2: 'بياناتك', stepOf: (n) => `الخطوة ${n} من 2`, chooseArea: 'اختر مجالك', chooseAreaHint: 'اختر مجالاً لعرض الوظائف المتاحة فيه.', role: 'الوظيفة التي تتقدم لها', rolePlaceholder: 'اختر وظيفة',
-    engineering: 'الفرص الهندسية', technical: 'الفرص الفنية', operations: 'فرص التشغيل والدعم', roleCounts: ['9 وظائف', '32 وظيفة', '17 وظيفة'], engineeringDesc: 'الفرص المتاحة في التخصصات الهندسية', technicalDesc: 'الفرص المتاحة في التخصصات الفنية', operationsDesc: 'الفرص المتاحة في مجالات التشغيل والدعم',
+    engineering: 'الفرص الهندسية', technical: 'الفرص الفنية', operations: 'فرص التشغيل والدعم', roleCounts: ['وظيفة واحدة', '3 وظائف'], engineeringDesc: 'الفرص المتاحة في التخصصات الهندسية', technicalDesc: 'الفرص المتاحة في التخصصات الفنية', operationsDesc: 'الفرص المتاحة في مجالات التشغيل والدعم',
     requirements: 'شروط التقديم', req1: 'أن تتطابق المهنة المسجلة في الإقامة مع الوظيفة المتقدم لها.', req2: 'وجود عضوية سارية في الهيئة السعودية للمهندسين للمهندسين والفنيين.', bring: 'المستندات المطلوبة', bringItems: ['أصل الإقامة', 'سيرة ذاتية محدثة', 'الشهادات ذات الصلة', 'صورة شخصية'],
     continue: 'متابعة الطلب', back: 'رجوع', submit: 'إرسال الطلب', name: 'الاسم الكامل', namePh: 'كما هو مسجل في الإقامة', mobile: 'رقم الجوال', mobilePh: '05X XXX XXXX', email: 'البريد الإلكتروني', emailPh: 'name@example.com', currentSalary: 'الراتب الحالي', expectedSalary: 'الراتب المتوقع', salaryPh: 'المبلغ بالريال السعودي',
     cv: 'السيرة الذاتية (CV)', iqama: 'صورة الهوية الوطنية', licenses: 'التراخيص أو الشهادات ذات الصلة', required: 'مطلوب', optional: 'اختياري', upload: 'اختر ملفاً أو اسحبه إلى هنا', uploadHint: 'PDF أو JPG أو PNG — بحد أقصى 10 MB', replace: 'استبدال الملف',
@@ -88,10 +91,10 @@ const copy = {
   },
   ur: {
     lang: 'اردو', dir: 'rtl', eyebrow: 'اپنا مستقبل بنائیں', title: 'آپ کا اگلا موقع یہاں سے شروع ہوتا ہے۔',
-    intro: 'ہم مختلف انجینئرنگ شعبوں میں باصلاحیت انجینئرنگ پروفیشنلز کی تلاش میں ہیں۔ مزید ملازمت کے مواقع جاننے کے لیے ہماری آئندہ بھرتی پوسٹس پر نظر رکھیں۔',
+    intro: 'ہم اپنی ٹیم میں شامل ہونے کے لیے مختلف شعبوں میں باصلاحیت پروفیشنلز کی تلاش میں ہیں۔ ابھی درخواست دیں!',
     hiring: 'سیڈر گروپ میں ملازمت کے مواقع', walkIn: 'واک اِن انٹرویو', eventDate: 'جمعہ، 17 جولائی', eventTime: 'دوپہر 2:00 سے رات 9:00 بجے تک', venue: 'فور پوائنٹس بائے شیرٹن ریاض خالدیہ', viewMap: 'گوگل میپس میں کھولیں',
     step1: 'موقع', step2: 'آپ کی تفصیلات', stepOf: (n) => `مرحلہ ${n} از 2`, chooseArea: 'اپنا شعبہ منتخب کریں', chooseAreaHint: 'دستیاب عہدے دیکھنے کے لیے ایک شعبہ منتخب کریں۔', role: 'درخواست کا عہدہ', rolePlaceholder: 'عہدہ منتخب کریں',
-    engineering: 'انجینئرنگ کے مواقع', technical: 'ٹیکنیکل مواقع', operations: 'آپریشنز اور سپورٹ کے مواقع', roleCounts: ['9 عہدے', '32 عہدے', '17 عہدے'], engineeringDesc: 'انجینئرنگ شعبوں میں دستیاب ملازمت کے مواقع', technicalDesc: 'تکنیکی شعبوں میں دستیاب ملازمت کے مواقع', operationsDesc: 'آپریشنز اور سپورٹ کے شعبوں میں دستیاب مواقع',
+    engineering: 'انجینئرنگ کے مواقع', technical: 'ٹیکنیکل مواقع', operations: 'آپریشنز اور سپورٹ کے مواقع', roleCounts: ['1 عہدہ', '3 عہدے'], engineeringDesc: 'انجینئرنگ شعبوں میں دستیاب ملازمت کے مواقع', technicalDesc: 'تکنیکی شعبوں میں دستیاب ملازمت کے مواقع', operationsDesc: 'آپریشنز اور سپورٹ کے شعبوں میں دستیاب مواقع',
     requirements: 'اہلیت', req1: 'اقامہ پر درج پیشہ مطلوبہ عہدے سے مطابقت رکھتا ہو۔', req2: 'انجینئرز اور ٹیکنیشنز کے لیے سعودی کونسل آف انجینئرز (SCE) کی مؤثر رکنیت لازمی ہے۔', bring: 'اپنے ساتھ لائیں', bringItems: ['اصل اقامہ', 'تازہ ترین CV', 'متعلقہ اسناد', 'پاسپورٹ سائز تصویر'],
     continue: 'درخواست جاری رکھیں', back: 'واپس', submit: 'درخواست جمع کریں', name: 'پورا نام', namePh: 'جیسا آپ کے اقامہ پر ہے', mobile: 'موبائل نمبر', mobilePh: '05X XXX XXXX', email: 'ای میل ایڈریس', emailPh: 'name@example.com', currentSalary: 'موجودہ تنخواہ', expectedSalary: 'متوقع تنخواہ', salaryPh: 'رقم SAR میں',
     cv: 'سی وی (CV)', iqama: 'اقامہ کی نقل', licenses: 'متعلقہ لائسنس یا سرٹیفکیٹ', required: 'ضروری', optional: 'اختیاری', upload: 'فائل منتخب کریں یا یہاں ڈریگ کریں', uploadHint: 'PDF، JPG یا PNG — زیادہ سے زیادہ 10 MB', replace: 'فائل تبدیل کریں',
@@ -103,16 +106,15 @@ const copy = {
 
 // The Arabic titles below come directly from the supplied recruitment document.
 const arabicRoles = {
-  engineering: ['الهندسة المدنية', 'الهندسة الجيولوجية', 'الهندسة الميكانيكية', 'الهندسة الكهربائية', 'هندسة الاتصالات', 'هندسة الإلكترونيات', 'الهندسة الزراعية', 'هندسة التكييف والتبريد (HVAC)', 'الإشراف الهندسي'],
-  technical: ['الأعمال المدنية', 'الكهرباء', 'التكييف والتبريد (HVAC)', 'السباكة', 'أنظمة إنذار الحريق', 'المصاعد والسلالم المتحركة', 'معالجة المياه', 'المضخات', 'المولدات', 'محطات التبريد (Chiller Plant)', 'أنظمة التحكم بالتكييف', 'الإلكترونيات', 'الشبكات', 'الدعم الفني لتقنية المعلومات', 'مراكز البيانات', 'أنظمة السنترال والهاتف (PABX)', 'الأنظمة السمعية والبصرية (AV)', 'تنسيق الحدائق', 'شبكات الري', 'مكافحة الآفات الزراعية', 'أعمال البناء', 'النجارة', 'الدهانات', 'الحدادة', 'العزل المائي', 'أعمال الجبس واللياسة', 'تنجيد الأثاث', 'الأنظمة الهيدروليكية', 'تركيب السجاد', 'الطباعة', 'معدات المطابخ', 'تشغيل المعدات'],
-  operations: ['خدمات النظافة', 'خدمات التدبير المنزلي', 'خدمات المغسلة', 'الخدمات العامة', 'التشغيل', 'الصيانة', 'الإدارة', 'المالية', 'المشتريات', 'المستودعات', 'مراقبة المخزون', 'إدخال البيانات', 'السكرتارية', 'السائقين', 'الزراعة', 'مكافحة الحرائق', 'الصحة والسلامة والبيئة (HSE)'],
+  engineering: ['مهندس نظام إدارة مباني (BMS)'],
+  technical: ['فني أتمتة سكادا (SCADA)', 'فني نظام إدارة مباني (BMS)', 'فني أعمال التدفئة والتهوية والتبريد'],
 }
 
 const venueNotices = {
-  en: { date: 'Friday, July 17', time: '2:00 PM–9:00 PM', title: 'Four Points by Sheraton Riyadh Khaldia', address: 'Imam Faisal Bin Turki Street, PO Box 817, Riyadh 11421', status: 'Open in Google Maps' },
-  tl: { date: 'Biyernes, Hulyo 17', time: '2:00 PM–9:00 PM', title: 'Four Points by Sheraton Riyadh Khaldia', address: 'Imam Faisal Bin Turki Street, PO Box 817, Riyadh 11421', status: 'Buksan sa Google Maps' },
-  ar: { date: 'الجمعة، 17 يوليو', time: '2:00 م–9:00 م', title: 'فور بوينتس باي شيراتون الرياض الخالدية', address: 'شارع الإمام فيصل بن تركي، ص.ب 817، الرياض 11421', status: 'فتح في خرائط Google' },
-  ur: { date: 'جمعہ، 17 جولائی', time: 'دوپہر 2:00 سے رات 9:00 بجے تک', title: 'فور پوائنٹس بائے شیرٹن ریاض خالدیہ', address: 'شارع الإمام فيصل بن تركي، ص.ب 817، الرياض 11421', status: 'گوگل میپس میں کھولیں' },
+  en: { date: 'TBA', time: 'TBA', title: 'TBA', address: 'TBA', status: 'Open in Google Maps' },
+  tl: { date: 'TBA', time: 'TBA', title: 'TBA', address: 'TBA', status: 'Buksan sa Google Maps' },
+  ar: { date: 'يُعلن لاحقاً', time: 'يُعلن لاحقاً', title: 'يُعلن لاحقاً', address: 'يُعلن لاحقاً', status: 'فتح في خرائط Google' },
+  ur: { date: 'بعد میں اعلان', time: 'بعد میں اعلان', title: 'بعد میں اعلان', address: 'بعد میں اعلان', status: 'گوگل میپس میں کھولیں' },
 }
 
 const nameValidationMessages = {
@@ -162,7 +164,6 @@ const driverLicenseRequirements = {
 const categories = [
   { id: 'engineering', icon: HardHat, desc: 'engineeringDesc' },
   { id: 'technical', icon: Wrench, desc: 'technicalDesc' },
-  { id: 'operations', icon: Headphones, desc: 'operationsDesc' },
 ]
 
 function Brand() {
@@ -979,9 +980,11 @@ function PublicApplication() {
   const rtl = t.dir === 'rtl'
   const update = (key, value) => { setForm((f) => ({ ...f, [key]: value })); setErrors((e) => ({ ...e, [key]: '' })); setSubmitError('') }
   const rejectFile = (key, reason) => { setErrors((e) => ({ ...e, [key]: fileValidationMessages[lang][reason] })); setSubmitError('') }
-  const availableRoles = useMemo(() => roles[form.area] || [], [form.area])
+  const availableRoles = useMemo(() => (SHOW_CATEGORY_CARDS ? roles[form.area] || [] : Object.values(roles).flat()), [form.area])
   const localizedRoles = lang === 'ar' ? arabicRoles : lang === 'ur' ? urduRoles : null
-  const displayRole = (role, index) => localizedRoles?.[form.area]?.[index] || role
+  const localizedFlatRoles = localizedRoles ? Object.keys(roles).flatMap((area) => localizedRoles[area] || []) : null
+  const displayRole = (role, index) => (SHOW_CATEGORY_CARDS ? localizedRoles?.[form.area]?.[index] : localizedFlatRoles?.[index]) || role
+  const areaForRole = (role) => Object.entries(roles).find(([, positions]) => positions.includes(role))?.[0] || ''
   const selectedRoleIndex = availableRoles.indexOf(form.role)
   const selectedRoleLabel = selectedRoleIndex >= 0 ? displayRole(form.role, selectedRoleIndex) : form.role
 
@@ -999,7 +1002,7 @@ function PublicApplication() {
 
   const validateStep = () => {
     const next = {}
-    if (!form.area) next.area = t.errors.area
+    if (SHOW_CATEGORY_CARDS && !form.area) next.area = t.errors.area
     if (!form.role) next.role = t.errors.role
     setErrors(next)
     if (!Object.keys(next).length) { setStep(2); window.scrollTo({ top: 0, behavior: 'smooth' }) }
@@ -1079,7 +1082,7 @@ function PublicApplication() {
         <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.13em] text-white/90 backdrop-blur-sm"><span className="relative flex h-2 w-2" aria-hidden="true"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-50 motion-reduce:animate-none" /><span className="relative inline-flex h-2 w-2 rounded-full bg-white" /></span>{t.eyebrow}</div>
         <h1 className="max-w-xl text-4xl font-bold leading-[1.08] tracking-[-0.045em] text-white sm:text-5xl lg:text-[3.5rem]">{t.title}</h1>
         <p className="mt-5 max-w-lg text-base leading-7 text-white/70 sm:text-lg">{t.intro}</p>
-        <div className="mt-7 max-w-lg overflow-hidden rounded-2xl border border-forest-100 bg-white shadow-sm">
+        {SHOW_EVENT_CARD && <div className="mt-7 max-w-lg overflow-hidden rounded-2xl border border-forest-100 bg-white shadow-sm">
           <div className="flex items-center justify-between gap-3 bg-forest-800 px-4 py-3 text-white sm:px-5">
             <span className="text-xs font-bold uppercase tracking-[0.12em] opacity-80">{t.hiring}</span>
             <span className="rounded-full bg-white/15 px-2.5 py-1 text-xs font-semibold">{t.walkIn}</span>
@@ -1092,7 +1095,7 @@ function PublicApplication() {
               <span className="flex items-center gap-2 text-end text-xs font-medium text-forest-700"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-sand-400" />{venueNotice.status}</span>
             </a>
           </div>
-        </div>
+        </div>}
         <div className="mt-9 hidden items-center gap-3 text-sm text-white/65 lg:flex"><span className="grid h-9 w-9 place-items-center rounded-full border border-white/20 bg-white/10 text-white"><ShieldCheck size={18} /></span>{t.privacy}</div>
       </section>
 
@@ -1106,7 +1109,7 @@ function PublicApplication() {
         </div> : <form onSubmit={submit} noValidate>
           <Progress step={step} t={t} />
           {step === 1 ? <div className="motion-step">
-            <h2 className="text-2xl font-bold tracking-[-0.025em] text-slate-900">{t.chooseArea}</h2><p className="mt-2 text-sm leading-6 text-slate-500">{t.chooseAreaHint}</p>
+            {SHOW_CATEGORY_CARDS && <><h2 className="text-2xl font-bold tracking-[-0.025em] text-slate-900">{t.chooseArea}</h2><p className="mt-2 text-sm leading-6 text-slate-500">{t.chooseAreaHint}</p>
             <div className="mt-6 grid gap-3">
               {categories.map(({ id, icon: Icon, desc }, index) => {
                 const selected = form.area === id
@@ -1118,8 +1121,8 @@ function PublicApplication() {
                 </button>
               })}
             </div>
-            {errors.area && <p className="field-error mt-2">{errors.area}</p>}
-            <div className="mt-6"><Field label={t.role} required error={errors.role}><div className="relative"><select value={form.role} disabled={!form.area} onChange={(e) => update('role', e.target.value)} className="field-input appearance-none pe-11 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"><option value="">{t.rolePlaceholder}</option>{availableRoles.map((role, index) => <option key={role} value={role}>{displayRole(role, index)}</option>)}</select><ChevronDown size={17} className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-slate-400" /></div></Field></div>
+            {errors.area && <p className="field-error mt-2">{errors.area}</p>}</>}
+            <div className="mt-6"><Field label={t.role} required error={errors.role}><div className="relative"><select value={form.role} disabled={SHOW_CATEGORY_CARDS && !form.area} onChange={(e) => { const value = e.target.value; update('role', value); if (!SHOW_CATEGORY_CARDS) update('area', areaForRole(value)) }} className="field-input appearance-none pe-11 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"><option value="">{t.rolePlaceholder}</option>{availableRoles.map((role, index) => <option key={role} value={role}>{displayRole(role, index)}</option>)}</select><ChevronDown size={17} className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-slate-400" /></div></Field></div>
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               <div className="rounded-2xl bg-sand-100 p-4"><div className="flex items-center gap-2 text-sm font-bold text-forest-900"><ShieldCheck size={17} />{t.requirements}</div><ul className="mt-3 space-y-2 text-xs leading-5 text-slate-600"><li className="flex gap-2"><Check size={14} className="mt-0.5 shrink-0 text-forest-600" />{t.req1}</li><li className="flex gap-2"><Check size={14} className="mt-0.5 shrink-0 text-forest-600" />{t.req2}</li>{form.role === 'Drivers' && <li className="flex gap-2"><Check size={14} className="mt-0.5 shrink-0 text-forest-600" />{driverLicenseRequirements[lang]}</li>}</ul></div>
               <div className="rounded-2xl bg-forest-50 p-4"><div className="flex items-center gap-2 text-sm font-bold text-forest-900"><BriefcaseBusiness size={17} />{t.bring}</div><ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs leading-5 text-slate-600">{t.bringItems.map((item) => <li key={item} className="flex gap-2"><Check size={14} className="mt-0.5 shrink-0 text-forest-600" />{item}</li>)}</ul></div>
