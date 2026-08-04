@@ -49,7 +49,7 @@ const urduRoles = {
 
 const copy = {
   en: {
-    lang: 'English', dir: 'ltr', eyebrow: 'Build what comes next', title: 'Your next opportunity starts here.',
+    lang: 'English', dir: 'ltr', eyebrow: 'Build your future with Seder', title: 'Take the Next Step in Your Career',
     intro: 'We’re looking for talented professionals to join our team across a range of disciplines. Apply now!',
     hiring: 'Seder Group hiring', walkIn: 'Walk-in interview', eventDate: 'Friday, July 17', eventTime: '2:00 PM–9:00 PM', venue: 'Four Points by Sheraton Riyadh Khaldia', viewMap: 'Open in Google Maps',
     step1: 'Opportunity', step2: 'Your details', stepOf: (n) => `Step ${n} of 2`, chooseArea: 'Choose your field',
@@ -64,7 +64,7 @@ const copy = {
     successTitle: 'Application received', successBody: 'Thank you for applying. Our recruitment team will review your profile and contact you if there’s a match.', newApplication: 'Submit another application', ref: 'Application reference', submitting: 'Saving application…', serverError: 'We could not save your application. Please check your connection and try again.',
   },
   tl: {
-    lang: 'Filipino', dir: 'ltr', eyebrow: 'Buuin ang susunod', title: 'Dito nagsisimula ang iyong susunod na oportunidad.',
+    lang: 'Filipino', dir: 'ltr', eyebrow: 'Buuin ang iyong kinabukasan kasama ang Seder', title: 'Gawin ang susunod na hakbang sa iyong karera',
     intro: 'Naghahanap kami ng mahuhusay at talentadong propesyonal upang maging bahagi ng aming team sa iba’t ibang larangan. Mag-apply na ngayon!',
     hiring: 'SEDER GROUP HIRING', walkIn: 'Walk-in interview', eventDate: 'Biyernes, Hulyo 17', eventTime: '2:00 PM–9:00 PM', venue: 'Four Points by Sheraton Riyadh Khaldia', viewMap: 'Buksan sa Google Maps',
     step1: 'Oportunidad', step2: 'Iyong detalye', stepOf: (n) => `Hakbang ${n} sa 2`, chooseArea: 'Piliin ang iyong larangan', chooseAreaHint: 'Pumili ng larangan para makita ang mga posisyon.', role: 'Posisyong inaaplayan', rolePlaceholder: 'Pumili ng posisyon',
@@ -77,8 +77,8 @@ const copy = {
     successTitle: 'Natanggap ang aplikasyon', successBody: 'Salamat sa pag-apply. Susuriin ng recruitment team ang iyong profile at kokontakin ka kung may tugma.', newApplication: 'Magsumite ng panibagong aplikasyon', ref: 'Reference ng aplikasyon', submitting: 'Sine-save ang aplikasyon…', serverError: 'Hindi ma-save ang iyong aplikasyon. Suriin ang koneksyon at subukang muli.',
   },
   ar: {
-    lang: 'العربية', dir: 'rtl', eyebrow: 'اصنع مستقبلك', title: 'مقابلات فورية.',
-    intro: 'نبحث عن مهنيين موهوبين للانضمام إلى فريقنا في مجموعة متنوعة من التخصصات. قدم الأن!',
+    lang: 'العربية', dir: 'rtl', eyebrow: 'انضم إلينا', title: 'ابدأ مستقبلك المهني مع سدر',
+    intro: 'نبحث عن كفاءات متميزة للانضمام إلى فريقنا في مختلف التخصصات. قدّم الآن!',
     hiring: 'مجموعة سدر تعلن عن فرص وظيفية', walkIn: 'مقابلات توظيف فورية', eventDate: 'الجمعة، 17 يوليو', eventTime: '2:00 م–9:00 م', venue: 'فور بوينتس باي شيراتون الرياض الخالدية', viewMap: 'فتح في خرائط Google',
     step1: 'الفرصة الوظيفية', step2: 'بياناتك', stepOf: (n) => `الخطوة ${n} من 2`, chooseArea: 'اختر مجالك', chooseAreaHint: 'اختر مجالاً لعرض الوظائف المتاحة فيه.', role: 'الوظيفة التي تتقدم لها', rolePlaceholder: 'اختر وظيفة',
     engineering: 'الفرص الهندسية', technical: 'الفرص الفنية', operations: 'فرص التشغيل والدعم', roleCounts: ['وظيفة واحدة', '3 وظائف'], engineeringDesc: 'الفرص المتاحة في التخصصات الهندسية', technicalDesc: 'الفرص المتاحة في التخصصات الفنية', operationsDesc: 'الفرص المتاحة في مجالات التشغيل والدعم',
@@ -90,7 +90,7 @@ const copy = {
     successTitle: 'تم استلام الطلب', successBody: 'شكراً لتقديمك. سيراجع فريق التوظيف ملفك وسيتواصل معك إذا كانت مؤهلاتك مناسبة.', newApplication: 'إرسال طلب آخر', ref: 'رقم مرجع الطلب', submitting: 'جارٍ حفظ الطلب…', serverError: 'تعذر حفظ طلبك. تحقق من الاتصال وحاول مرة أخرى.',
   },
   ur: {
-    lang: 'اردو', dir: 'rtl', eyebrow: 'اپنا مستقبل بنائیں', title: 'آپ کا اگلا موقع یہاں سے شروع ہوتا ہے۔',
+    lang: 'اردو', dir: 'rtl', eyebrow: 'سیڈر کے ساتھ اپنا مستقبل بنائیں', title: 'اپنے کیریئر میں اگلا قدم اٹھائیں',
     intro: 'ہم اپنی ٹیم میں شامل ہونے کے لیے مختلف شعبوں میں باصلاحیت پروفیشنلز کی تلاش میں ہیں۔ ابھی درخواست دیں!',
     hiring: 'سیڈر گروپ میں ملازمت کے مواقع', walkIn: 'واک اِن انٹرویو', eventDate: 'جمعہ، 17 جولائی', eventTime: 'دوپہر 2:00 سے رات 9:00 بجے تک', venue: 'فور پوائنٹس بائے شیرٹن ریاض خالدیہ', viewMap: 'گوگل میپس میں کھولیں',
     step1: 'موقع', step2: 'آپ کی تفصیلات', stepOf: (n) => `مرحلہ ${n} از 2`, chooseArea: 'اپنا شعبہ منتخب کریں', chooseAreaHint: 'دستیاب عہدے دیکھنے کے لیے ایک شعبہ منتخب کریں۔', role: 'درخواست کا عہدہ', rolePlaceholder: 'عہدہ منتخب کریں',
@@ -200,6 +200,38 @@ function Progress({ step, t }) {
 
 function Field({ label, required, error, children }) {
   return <div><label className="field-label">{label}{required && <span className="ms-1 text-forest-600">*</span>}</label>{children}{error && <p className="field-error">{error}</p>}</div>
+}
+
+function SelectField({ value, valueLabel, options, placeholder, disabled, error, onChange }) {
+  const [open, setOpen] = useState(false)
+  const containerRef = useRef(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (event) => { if (!containerRef.current?.contains(event.target)) setOpen(false) }
+    document.addEventListener('pointerdown', close)
+    return () => document.removeEventListener('pointerdown', close)
+  }, [open])
+  const pick = (optionValue) => { onChange(optionValue); setOpen(false) }
+  return <div ref={containerRef} className="relative">
+    <button type="button" disabled={disabled} aria-haspopup="listbox" aria-expanded={open}
+      onClick={() => setOpen((current) => !current)} onKeyDown={(event) => { if (event.key === 'Escape') setOpen(false) }}
+      className={`field-input flex items-center justify-between gap-3 text-start disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 ${error ? 'border-red-300' : ''} ${open ? 'border-forest-600 ring-4 ring-forest-100' : ''}`}>
+      <span className={`truncate ${valueLabel ? '' : 'text-slate-400'}`}>{valueLabel || placeholder}</span>
+      <ChevronDown size={17} className={`shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+    </button>
+    {open && <ul role="listbox" className="motion-dropdown absolute inset-x-0 top-full z-20 mt-2 max-h-64 overflow-auto rounded-xl border bg-white p-1.5 shadow-[0_18px_50px_rgba(18,21,62,0.18)]">
+      {options.map((option) => {
+        const selected = option.value === value
+        return <li key={option.value}>
+          <button type="button" role="option" aria-selected={selected} onClick={() => pick(option.value)}
+            className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-start text-sm transition ${selected ? 'bg-forest-50 font-semibold text-forest-900' : 'text-slate-700 hover:bg-forest-50/60 hover:text-forest-900'}`}>
+            <span className="truncate">{option.label}</span>
+            {selected && <Check size={15} className="shrink-0 text-forest-700" />}
+          </button>
+        </li>
+      })}
+    </ul>}
+  </div>
 }
 
 function FileField({ label, value, onChange, onInvalid, required, error, t, accept = '.pdf,.jpg,.jpeg,.png', multiple = false }) {
@@ -1077,8 +1109,8 @@ function PublicApplication() {
       <div className="mx-auto flex h-20 max-w-6xl items-center justify-between px-5 sm:px-8"><Brand /><LanguageMenu lang={lang} setLang={setLang} /></div>
     </header>
 
-    <main className="relative z-[1] mx-auto grid w-full max-w-6xl flex-1 items-start gap-10 px-5 py-8 sm:px-8 sm:py-10 lg:grid-cols-[0.82fr_1.18fr] lg:gap-16 lg:py-12">
-      <section className="motion-intro lg:sticky lg:top-10 lg:self-start">
+    <main className="relative z-[1] mx-auto grid w-full max-w-6xl flex-1 items-center gap-10 px-5 py-8 sm:px-8 sm:py-10 lg:grid-cols-[0.82fr_1.18fr] lg:gap-16 lg:py-12">
+      <section className="motion-intro">
         <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.13em] text-white/90 backdrop-blur-sm"><span className="relative flex h-2 w-2" aria-hidden="true"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-50 motion-reduce:animate-none" /><span className="relative inline-flex h-2 w-2 rounded-full bg-white" /></span>{t.eyebrow}</div>
         <h1 className="max-w-xl text-4xl font-bold leading-[1.08] tracking-[-0.045em] text-white sm:text-5xl lg:text-[3.5rem]">{t.title}</h1>
         <p className="mt-5 max-w-lg text-base leading-7 text-white/70 sm:text-lg">{t.intro}</p>
@@ -1099,7 +1131,7 @@ function PublicApplication() {
         <div className="mt-9 hidden items-center gap-3 text-sm text-white/65 lg:flex"><span className="grid h-9 w-9 place-items-center rounded-full border border-white/20 bg-white/10 text-white"><ShieldCheck size={18} /></span>{t.privacy}</div>
       </section>
 
-      <section className="motion-card self-start rounded-3xl border border-white/80 bg-white/95 p-5 shadow-[0_28px_80px_rgba(18,21,62,0.28)] sm:p-8 lg:p-9">
+      <section className="motion-card rounded-3xl border border-white/80 bg-white/95 p-5 shadow-[0_28px_80px_rgba(18,21,62,0.28)] sm:p-8 lg:p-9">
         {submitted ? <div className="motion-success flex min-h-[470px] flex-col items-center justify-center py-12 text-center">
           <span className="grid h-20 w-20 place-items-center rounded-full bg-forest-100 text-forest-700"><CircleCheck size={40} strokeWidth={1.8} /></span>
           <h2 className="mt-7 text-3xl font-bold tracking-[-0.035em] text-forest-950">{t.successTitle}</h2>
@@ -1122,7 +1154,7 @@ function PublicApplication() {
               })}
             </div>
             {errors.area && <p className="field-error mt-2">{errors.area}</p>}</>}
-            <div className="mt-6"><Field label={t.role} required error={errors.role}><div className="relative"><select value={form.role} disabled={SHOW_CATEGORY_CARDS && !form.area} onChange={(e) => { const value = e.target.value; update('role', value); if (!SHOW_CATEGORY_CARDS) update('area', areaForRole(value)) }} className="field-input appearance-none pe-11 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"><option value="">{t.rolePlaceholder}</option>{availableRoles.map((role, index) => <option key={role} value={role}>{displayRole(role, index)}</option>)}</select><ChevronDown size={17} className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-slate-400" /></div></Field></div>
+            <div className="mt-6"><Field label={t.role} required error={errors.role}><SelectField value={form.role} valueLabel={selectedRoleLabel} placeholder={t.rolePlaceholder} disabled={SHOW_CATEGORY_CARDS && !form.area} error={errors.role} options={availableRoles.map((role, index) => ({ value: role, label: displayRole(role, index) }))} onChange={(value) => { update('role', value); if (!SHOW_CATEGORY_CARDS) update('area', areaForRole(value)) }} /></Field></div>
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               <div className="rounded-2xl bg-sand-100 p-4"><div className="flex items-center gap-2 text-sm font-bold text-forest-900"><ShieldCheck size={17} />{t.requirements}</div><ul className="mt-3 space-y-2 text-xs leading-5 text-slate-600"><li className="flex gap-2"><Check size={14} className="mt-0.5 shrink-0 text-forest-600" />{t.req1}</li><li className="flex gap-2"><Check size={14} className="mt-0.5 shrink-0 text-forest-600" />{t.req2}</li>{form.role === 'Drivers' && <li className="flex gap-2"><Check size={14} className="mt-0.5 shrink-0 text-forest-600" />{driverLicenseRequirements[lang]}</li>}</ul></div>
               <div className="rounded-2xl bg-forest-50 p-4"><div className="flex items-center gap-2 text-sm font-bold text-forest-900"><BriefcaseBusiness size={17} />{t.bring}</div><ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs leading-5 text-slate-600">{t.bringItems.map((item) => <li key={item} className="flex gap-2"><Check size={14} className="mt-0.5 shrink-0 text-forest-600" />{item}</li>)}</ul></div>

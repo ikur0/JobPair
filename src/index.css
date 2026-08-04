@@ -95,6 +95,7 @@
 .motion-card { animation: fade-up 550ms 170ms ease-out both; }
 .motion-step { animation: fade-up 320ms ease-out both; }
 .motion-success { animation: pop-in 420ms ease-out both; }
+.motion-dropdown { animation: pop-in 140ms ease-out both; transform-origin: top; }
 .field-error { animation: error-shake 240ms ease-out; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -103,6 +104,7 @@
   .motion-card,
   .motion-step,
   .motion-success,
+  .motion-dropdown,
   .field-error {
     animation: none;
   }
