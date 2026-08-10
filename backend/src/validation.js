@@ -8,6 +8,7 @@ export function validateApplication(body, files) {
   const errors = {}
   const area = String(body.area || '').trim().toLowerCase()
   const fullName = String(body.name || '').trim()
+  const nationality = String(body.nationality || '').trim()
   const mobile = String(body.mobile || '').trim()
   const email = String(body.email || '').trim().toLowerCase()
   const currentSalary = String(body.currentSalary || '').trim()
@@ -19,6 +20,9 @@ export function validateApplication(body, files) {
   if (!role || role.length > 200) errors.role = 'A valid position is required.'
   if (fullName.length < 3 || fullName.length > 200 || !fullNamePattern.test(fullName)) {
     errors.name = 'The full name must contain letters only.'
+  }
+  if (nationality.length < 2 || nationality.length > 100 || !/\p{L}/u.test(nationality)) {
+    errors.nationality = 'A valid nationality is required.'
   }
   if (!saudiMobilePattern.test(mobile)) {
     errors.mobile = 'A Saudi mobile number in the format 05XXXXXXXX is required.'
@@ -33,6 +37,6 @@ export function validateApplication(body, files) {
 
   return {
     errors,
-    data: { area, role, fullName, mobile, email, currentSalary: Number(currentSalary), expectedSalary: Number(expectedSalary), language },
+    data: { area, role, fullName, nationality, mobile, email, currentSalary: Number(currentSalary), expectedSalary: Number(expectedSalary), language },
   }
 }

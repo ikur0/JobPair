@@ -5,6 +5,7 @@ import {
   MapPin, Paperclip, ShieldCheck, UploadCloud, UserRound, Wrench, X,
 } from 'lucide-react'
 import sederLogo from './assets/seder-logo.png'
+import { nationalities } from './nationalities.js'
 
 const API_URL = import.meta.env.VITE_API_URL || 'https://api.sedertravel.sa'
 const AUTH_STORAGE_KEY = 'jobpair.staffSession'
@@ -52,54 +53,54 @@ const copy = {
     lang: 'English', dir: 'ltr', eyebrow: 'Build your future with Seder', title: 'Take the Next Step in Your Career',
     intro: 'We’re looking for talented professionals to join our team across a range of disciplines. Apply now!',
     hiring: 'Seder Group hiring', walkIn: 'Walk-in interview', eventDate: 'Friday, July 17', eventTime: '2:00 PM–9:00 PM', venue: 'Four Points by Sheraton Riyadh Khaldia', viewMap: 'Open in Google Maps',
-    step1: 'Opportunity', step2: 'Your details', stepOf: (n) => `Step ${n} of 2`, chooseArea: 'Choose your field',
+    step1: 'Opportunity', step2: 'Your details', step3: 'Documents', stepOf: (n) => `Step ${n} of 3`, chooseArea: 'Choose your field',
     chooseAreaHint: 'Select one area to see its available roles.', role: 'Position you’re applying for', rolePlaceholder: 'Select a position',
     engineering: 'Engineering', technical: 'Technical', operations: 'Operations & Support',
     roleCounts: ['1 position', '3 positions'], engineeringDesc: 'Available opportunities in engineering fields', technicalDesc: 'Available opportunities in technical fields', operationsDesc: 'Available opportunities in operations and support',
     requirements: 'Eligibility', req1: 'Iqama profession must match the applied position.', req2: 'Valid SCE membership is required for engineers and technicians.', bring: 'Bring with you', bringItems: ['Original Iqama', 'Updated CV', 'Relevant certificates', 'Passport-size photo'],
-    continue: 'Continue application', back: 'Back', submit: 'Submit application', name: 'Full name', namePh: 'As shown on your Iqama', mobile: 'Mobile number', mobilePh: '05X XXX XXXX', email: 'Email address', emailPh: 'name@example.com', currentSalary: 'Current salary', expectedSalary: 'Expected salary', salaryPh: 'Amount in SAR',
+    continue: 'Continue application', back: 'Back', submit: 'Submit application', name: 'Full name', namePh: 'As shown on your Iqama', nationality: 'Nationality', mobile: 'Mobile number', mobilePh: '05X XXX XXXX', email: 'Email address', emailPh: 'name@example.com', currentSalary: 'Current salary', expectedSalary: 'Expected salary', salaryPh: 'Amount in SAR',
     cv: 'Curriculum vitae (CV)', iqama: 'Iqama copy', licenses: 'Related licenses or certificates', required: 'Required', optional: 'Optional', upload: 'Choose a file or drag it here', uploadHint: 'PDF, JPG or PNG — up to 10 MB', replace: 'Replace file',
     consent: 'I confirm that the information provided is accurate and I consent to Seder Group processing my application.',
-    privacy: 'Your information is securely handled and used only for recruitment.', errors: { area: 'Choose an opportunity area.', role: 'Select a position.', name: 'Enter your full name.', mobile: 'Enter a valid mobile number.', email: 'Enter a valid email address.', currentSalary: 'Enter your current salary.', expectedSalary: 'Enter your expected salary.', cv: 'Attach your CV.', iqama: 'Attach your Iqama copy.', consent: 'Please confirm before submitting.' },
+    privacy: 'Your information is securely handled and used only for recruitment.', errors: { area: 'Choose an opportunity area.', role: 'Select a position.', name: 'Enter your full name.', nationality: 'Enter your nationality.', mobile: 'Enter a valid mobile number.', email: 'Enter a valid email address.', currentSalary: 'Enter your current salary.', expectedSalary: 'Enter your expected salary.', cv: 'Attach your CV.', iqama: 'Attach your Iqama copy.', consent: 'Please confirm before submitting.' },
     successTitle: 'Application received', successBody: 'Thank you for applying. Our recruitment team will review your profile and contact you if there’s a match.', newApplication: 'Submit another application', ref: 'Application reference', submitting: 'Saving application…', serverError: 'We could not save your application. Please check your connection and try again.',
   },
   tl: {
     lang: 'Filipino', dir: 'ltr', eyebrow: 'Buuin ang iyong kinabukasan kasama ang Seder', title: 'Gawin ang susunod na hakbang sa iyong karera',
     intro: 'Naghahanap kami ng mahuhusay at talentadong propesyonal upang maging bahagi ng aming team sa iba’t ibang larangan. Mag-apply na ngayon!',
     hiring: 'SEDER GROUP HIRING', walkIn: 'Walk-in interview', eventDate: 'Biyernes, Hulyo 17', eventTime: '2:00 PM–9:00 PM', venue: 'Four Points by Sheraton Riyadh Khaldia', viewMap: 'Buksan sa Google Maps',
-    step1: 'Oportunidad', step2: 'Iyong detalye', stepOf: (n) => `Hakbang ${n} sa 2`, chooseArea: 'Piliin ang iyong larangan', chooseAreaHint: 'Pumili ng larangan para makita ang mga posisyon.', role: 'Posisyong inaaplayan', rolePlaceholder: 'Pumili ng posisyon',
+    step1: 'Oportunidad', step2: 'Iyong detalye', step3: 'Mga Dokumento', stepOf: (n) => `Hakbang ${n} sa 3`, chooseArea: 'Piliin ang iyong larangan', chooseAreaHint: 'Pumili ng larangan para makita ang mga posisyon.', role: 'Posisyong inaaplayan', rolePlaceholder: 'Pumili ng posisyon',
     engineering: 'Mga Oportunidad sa Engineering', technical: 'Mga Teknikal na Oportunidad', operations: 'Operations at Support', roleCounts: ['1 posisyon', '3 posisyon'], engineeringDesc: 'Mga bakanteng posisyon sa mga larangan ng engineering', technicalDesc: 'Mga bakanteng posisyon sa mga teknikal na larangan', operationsDesc: 'Mga bakanteng posisyon sa operations at support',
     requirements: 'Mga Kinakailangan', req1: 'Ang propesyon sa iyong Iqama ay dapat tumugma sa posisyong inaaplayan.', req2: 'May valid na membership sa Saudi Council of Engineers (SCE) para sa Engineers at Technicians.', bring: 'Dalhin ang mga sumusunod', bringItems: ['Orihinal na Iqama', 'Updated na CV / Resume', 'Mga kaugnay na sertipiko', 'Passport-size na larawan'],
-    continue: 'Ituloy ang aplikasyon', back: 'Bumalik', submit: 'Ipasa ang aplikasyon', name: 'Buong pangalan', namePh: 'Gaya ng nasa iyong Iqama', mobile: 'Numero ng mobile', mobilePh: '05X XXX XXXX', email: 'Email address', emailPh: 'name@example.com', currentSalary: 'Kasalukuyang sahod', expectedSalary: 'Inaasahang sahod', salaryPh: 'Halaga sa SAR',
+    continue: 'Ituloy ang aplikasyon', back: 'Bumalik', submit: 'Ipasa ang aplikasyon', name: 'Buong pangalan', namePh: 'Gaya ng nasa iyong Iqama', nationality: 'Nasyonalidad', mobile: 'Numero ng mobile', mobilePh: '05X XXX XXXX', email: 'Email address', emailPh: 'name@example.com', currentSalary: 'Kasalukuyang sahod', expectedSalary: 'Inaasahang sahod', salaryPh: 'Halaga sa SAR',
     cv: 'Curriculum vitae (CV)', iqama: 'Kopya ng Iqama', licenses: 'Kaugnay na lisensya o sertipiko', required: 'Kailangan', optional: 'Opsyonal', upload: 'Pumili o i-drag ang file dito', uploadHint: 'PDF, JPG o PNG — hanggang 10 MB', replace: 'Palitan ang file',
     consent: 'Kinukumpirma kong tama ang impormasyon at pumapayag akong iproseso ng Seder Group ang aking aplikasyon.', privacy: 'Ligtas ang iyong impormasyon at gagamitin lamang sa recruitment.',
-    errors: { area: 'Pumili ng larangan.', role: 'Pumili ng posisyon.', name: 'Ilagay ang buong pangalan.', mobile: 'Ilagay ang wastong mobile number.', email: 'Ilagay ang wastong email.', currentSalary: 'Ilagay ang kasalukuyang sahod.', expectedSalary: 'Ilagay ang inaasahang sahod.', cv: 'Ilakip ang iyong CV.', iqama: 'Ilakip ang kopya ng Iqama.', consent: 'Mangyaring kumpirmahin bago ipasa.' },
+    errors: { area: 'Pumili ng larangan.', role: 'Pumili ng posisyon.', name: 'Ilagay ang buong pangalan.', nationality: 'Ilagay ang iyong nasyonalidad.', mobile: 'Ilagay ang wastong mobile number.', email: 'Ilagay ang wastong email.', currentSalary: 'Ilagay ang kasalukuyang sahod.', expectedSalary: 'Ilagay ang inaasahang sahod.', cv: 'Ilakip ang iyong CV.', iqama: 'Ilakip ang kopya ng Iqama.', consent: 'Mangyaring kumpirmahin bago ipasa.' },
     successTitle: 'Natanggap ang aplikasyon', successBody: 'Salamat sa pag-apply. Susuriin ng recruitment team ang iyong profile at kokontakin ka kung may tugma.', newApplication: 'Magsumite ng panibagong aplikasyon', ref: 'Reference ng aplikasyon', submitting: 'Sine-save ang aplikasyon…', serverError: 'Hindi ma-save ang iyong aplikasyon. Suriin ang koneksyon at subukang muli.',
   },
   ar: {
     lang: 'العربية', dir: 'rtl', eyebrow: 'انضم إلينا', title: 'ابدأ مستقبلك المهني مع سدر',
     intro: 'نبحث عن كفاءات متميزة للانضمام إلى فريقنا في مختلف التخصصات. قدّم الآن!',
     hiring: 'مجموعة سدر تعلن عن فرص وظيفية', walkIn: 'مقابلات توظيف فورية', eventDate: 'الجمعة، 17 يوليو', eventTime: '2:00 م–9:00 م', venue: 'فور بوينتس باي شيراتون الرياض الخالدية', viewMap: 'فتح في خرائط Google',
-    step1: 'الفرصة الوظيفية', step2: 'بياناتك', stepOf: (n) => `الخطوة ${n} من 2`, chooseArea: 'اختر مجالك', chooseAreaHint: 'اختر مجالاً لعرض الوظائف المتاحة فيه.', role: 'الوظيفة التي تتقدم لها', rolePlaceholder: 'اختر وظيفة',
+    step1: 'الفرصة الوظيفية', step2: 'بياناتك', step3: 'المستندات', stepOf: (n) => `الخطوة ${n} من 3`, chooseArea: 'اختر مجالك', chooseAreaHint: 'اختر مجالاً لعرض الوظائف المتاحة فيه.', role: 'الوظيفة التي تتقدم لها', rolePlaceholder: 'اختر وظيفة',
     engineering: 'الفرص الهندسية', technical: 'الفرص الفنية', operations: 'فرص التشغيل والدعم', roleCounts: ['وظيفة واحدة', '3 وظائف'], engineeringDesc: 'الفرص المتاحة في التخصصات الهندسية', technicalDesc: 'الفرص المتاحة في التخصصات الفنية', operationsDesc: 'الفرص المتاحة في مجالات التشغيل والدعم',
     requirements: 'شروط التقديم', req1: 'أن تتطابق المهنة المسجلة في الإقامة مع الوظيفة المتقدم لها.', req2: 'وجود عضوية سارية في الهيئة السعودية للمهندسين للمهندسين والفنيين.', bring: 'المستندات المطلوبة', bringItems: ['أصل الإقامة', 'سيرة ذاتية محدثة', 'الشهادات ذات الصلة', 'صورة شخصية'],
-    continue: 'متابعة الطلب', back: 'رجوع', submit: 'إرسال الطلب', name: 'الاسم الكامل', namePh: 'كما هو مسجل في الإقامة', mobile: 'رقم الجوال', mobilePh: '05X XXX XXXX', email: 'البريد الإلكتروني', emailPh: 'name@example.com', currentSalary: 'الراتب الحالي', expectedSalary: 'الراتب المتوقع', salaryPh: 'المبلغ بالريال السعودي',
+    continue: 'متابعة الطلب', back: 'رجوع', submit: 'إرسال الطلب', name: 'الاسم الكامل', namePh: 'كما هو مسجل في الإقامة', nationality: 'الجنسية', mobile: 'رقم الجوال', mobilePh: '05X XXX XXXX', email: 'البريد الإلكتروني', emailPh: 'name@example.com', currentSalary: 'الراتب الحالي', expectedSalary: 'الراتب المتوقع', salaryPh: 'المبلغ بالريال السعودي',
     cv: 'السيرة الذاتية (CV)', iqama: 'صورة الهوية الوطنية', licenses: 'التراخيص أو الشهادات ذات الصلة', required: 'مطلوب', optional: 'اختياري', upload: 'اختر ملفاً أو اسحبه إلى هنا', uploadHint: 'PDF أو JPG أو PNG — بحد أقصى 10 MB', replace: 'استبدال الملف',
     consent: 'أقر بأن المعلومات المقدمة صحيحة، وأوافق على معالجة مجموعة سدر لطلب التوظيف الخاص بي.', privacy: 'يتم التعامل مع معلوماتك بأمان واستخدامها لأغراض التوظيف فقط.',
-    errors: { area: 'اختر مجالاً وظيفياً.', role: 'اختر الوظيفة.', name: 'أدخل اسمك الكامل.', mobile: 'أدخل رقم جوال صحيحاً.', email: 'أدخل بريداً إلكترونياً صحيحاً.', currentSalary: 'أدخل راتبك الحالي.', expectedSalary: 'أدخل راتبك المتوقع.', cv: 'أرفق سيرتك الذاتية.', iqama: 'ارفق الهوية الوطنية.', consent: 'يرجى التأكيد قبل إرسال الطلب.' },
+    errors: { area: 'اختر مجالاً وظيفياً.', role: 'اختر الوظيفة.', name: 'أدخل اسمك الكامل.', nationality: 'أدخل جنسيتك.', mobile: 'أدخل رقم جوال صحيحاً.', email: 'أدخل بريداً إلكترونياً صحيحاً.', currentSalary: 'أدخل راتبك الحالي.', expectedSalary: 'أدخل راتبك المتوقع.', cv: 'أرفق سيرتك الذاتية.', iqama: 'ارفق الهوية الوطنية.', consent: 'يرجى التأكيد قبل إرسال الطلب.' },
     successTitle: 'تم استلام الطلب', successBody: 'شكراً لتقديمك. سيراجع فريق التوظيف ملفك وسيتواصل معك إذا كانت مؤهلاتك مناسبة.', newApplication: 'إرسال طلب آخر', ref: 'رقم مرجع الطلب', submitting: 'جارٍ حفظ الطلب…', serverError: 'تعذر حفظ طلبك. تحقق من الاتصال وحاول مرة أخرى.',
   },
   ur: {
     lang: 'اردو', dir: 'rtl', eyebrow: 'سیڈر کے ساتھ اپنا مستقبل بنائیں', title: 'اپنے کیریئر میں اگلا قدم اٹھائیں',
     intro: 'ہم اپنی ٹیم میں شامل ہونے کے لیے مختلف شعبوں میں باصلاحیت پروفیشنلز کی تلاش میں ہیں۔ ابھی درخواست دیں!',
     hiring: 'سیڈر گروپ میں ملازمت کے مواقع', walkIn: 'واک اِن انٹرویو', eventDate: 'جمعہ، 17 جولائی', eventTime: 'دوپہر 2:00 سے رات 9:00 بجے تک', venue: 'فور پوائنٹس بائے شیرٹن ریاض خالدیہ', viewMap: 'گوگل میپس میں کھولیں',
-    step1: 'موقع', step2: 'آپ کی تفصیلات', stepOf: (n) => `مرحلہ ${n} از 2`, chooseArea: 'اپنا شعبہ منتخب کریں', chooseAreaHint: 'دستیاب عہدے دیکھنے کے لیے ایک شعبہ منتخب کریں۔', role: 'درخواست کا عہدہ', rolePlaceholder: 'عہدہ منتخب کریں',
+    step1: 'موقع', step2: 'آپ کی تفصیلات', step3: 'دستاویزات', stepOf: (n) => `مرحلہ ${n} از 3`, chooseArea: 'اپنا شعبہ منتخب کریں', chooseAreaHint: 'دستیاب عہدے دیکھنے کے لیے ایک شعبہ منتخب کریں۔', role: 'درخواست کا عہدہ', rolePlaceholder: 'عہدہ منتخب کریں',
     engineering: 'انجینئرنگ کے مواقع', technical: 'ٹیکنیکل مواقع', operations: 'آپریشنز اور سپورٹ کے مواقع', roleCounts: ['1 عہدہ', '3 عہدے'], engineeringDesc: 'انجینئرنگ شعبوں میں دستیاب ملازمت کے مواقع', technicalDesc: 'تکنیکی شعبوں میں دستیاب ملازمت کے مواقع', operationsDesc: 'آپریشنز اور سپورٹ کے شعبوں میں دستیاب مواقع',
     requirements: 'اہلیت', req1: 'اقامہ پر درج پیشہ مطلوبہ عہدے سے مطابقت رکھتا ہو۔', req2: 'انجینئرز اور ٹیکنیشنز کے لیے سعودی کونسل آف انجینئرز (SCE) کی مؤثر رکنیت لازمی ہے۔', bring: 'اپنے ساتھ لائیں', bringItems: ['اصل اقامہ', 'تازہ ترین CV', 'متعلقہ اسناد', 'پاسپورٹ سائز تصویر'],
-    continue: 'درخواست جاری رکھیں', back: 'واپس', submit: 'درخواست جمع کریں', name: 'پورا نام', namePh: 'جیسا آپ کے اقامہ پر ہے', mobile: 'موبائل نمبر', mobilePh: '05X XXX XXXX', email: 'ای میل ایڈریس', emailPh: 'name@example.com', currentSalary: 'موجودہ تنخواہ', expectedSalary: 'متوقع تنخواہ', salaryPh: 'رقم SAR میں',
+    continue: 'درخواست جاری رکھیں', back: 'واپس', submit: 'درخواست جمع کریں', name: 'پورا نام', namePh: 'جیسا آپ کے اقامہ پر ہے', nationality: 'قومیت', mobile: 'موبائل نمبر', mobilePh: '05X XXX XXXX', email: 'ای میل ایڈریس', emailPh: 'name@example.com', currentSalary: 'موجودہ تنخواہ', expectedSalary: 'متوقع تنخواہ', salaryPh: 'رقم SAR میں',
     cv: 'سی وی (CV)', iqama: 'اقامہ کی نقل', licenses: 'متعلقہ لائسنس یا سرٹیفکیٹ', required: 'ضروری', optional: 'اختیاری', upload: 'فائل منتخب کریں یا یہاں ڈریگ کریں', uploadHint: 'PDF، JPG یا PNG — زیادہ سے زیادہ 10 MB', replace: 'فائل تبدیل کریں',
     consent: 'میں تصدیق کرتا ہوں کہ فراہم کردہ معلومات درست ہیں اور Seder Group کو اپنی درخواست پر کارروائی کی اجازت دیتا ہوں۔', privacy: 'آپ کی معلومات محفوظ ہیں اور صرف بھرتی کے لیے استعمال ہوں گی۔',
-    errors: { area: 'موقع کا شعبہ منتخب کریں۔', role: 'عہدہ منتخب کریں۔', name: 'اپنا پورا نام درج کریں۔', mobile: 'درست موبائل نمبر درج کریں۔', email: 'درست ای میل درج کریں۔', currentSalary: 'اپنی موجودہ تنخواہ درج کریں۔', expectedSalary: 'اپنی متوقع تنخواہ درج کریں۔', cv: 'اپنا سی وی منسلک کریں۔', iqama: 'اقامہ کی نقل منسلک کریں۔', consent: 'جمع کرنے سے پہلے تصدیق کریں۔' },
+    errors: { area: 'موقع کا شعبہ منتخب کریں۔', role: 'عہدہ منتخب کریں۔', name: 'اپنا پورا نام درج کریں۔', nationality: 'اپنی قومیت درج کریں۔', mobile: 'درست موبائل نمبر درج کریں۔', email: 'درست ای میل درج کریں۔', currentSalary: 'اپنی موجودہ تنخواہ درج کریں۔', expectedSalary: 'اپنی متوقع تنخواہ درج کریں۔', cv: 'اپنا سی وی منسلک کریں۔', iqama: 'اقامہ کی نقل منسلک کریں۔', consent: 'جمع کرنے سے پہلے تصدیق کریں۔' },
     successTitle: 'درخواست موصول ہوگئی', successBody: 'درخواست دینے کا شکریہ۔ ہماری بھرتی ٹیم آپ کے پروفائل کا جائزہ لے گی اور موزوں ہونے پر رابطہ کرے گی۔', newApplication: 'ایک اور درخواست جمع کریں', ref: 'درخواست کا حوالہ', submitting: 'درخواست محفوظ ہو رہی ہے…', serverError: 'درخواست محفوظ نہیں ہو سکی۔ اپنا کنکشن چیک کر کے دوبارہ کوشش کریں۔',
   },
 }
@@ -193,8 +194,8 @@ function LanguageMenu({ lang, setLang }) {
 
 function Progress({ step, t }) {
   return <div className="mb-8">
-    <div className="mb-3 flex items-center justify-between text-xs font-semibold"><span className="text-forest-700">{t.stepOf(step)}</span><span className="text-slate-400">{step === 1 ? t.step1 : t.step2}</span></div>
-    <div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-forest-600 transition-all duration-500" style={{ width: step === 1 ? '50%' : '100%' }} /></div>
+    <div className="mb-3 flex items-center justify-between text-xs font-semibold"><span className="text-forest-700">{t.stepOf(step)}</span><span className="text-slate-400">{step === 1 ? t.step1 : step === 2 ? t.step2 : t.step3}</span></div>
+    <div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-forest-600 transition-all duration-500" style={{ width: step === 1 ? '33%' : step === 2 ? '66%' : '100%' }} /></div>
   </div>
 }
 
@@ -202,8 +203,9 @@ function Field({ label, required, error, children }) {
   return <div><label className="field-label">{label}{required && <span className="ms-1 text-forest-600">*</span>}</label>{children}{error && <p className="field-error">{error}</p>}</div>
 }
 
-function SelectField({ value, valueLabel, options, placeholder, disabled, error, onChange }) {
+function SelectField({ value, valueLabel, options, placeholder, disabled, error, onChange, searchable = false }) {
   const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
   const containerRef = useRef(null)
   useEffect(() => {
     if (!open) return
@@ -212,15 +214,32 @@ function SelectField({ value, valueLabel, options, placeholder, disabled, error,
     return () => document.removeEventListener('pointerdown', close)
   }, [open])
   const pick = (optionValue) => { onChange(optionValue); setOpen(false) }
+  const normalize = (text) => String(text).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  const q = normalize(query.trim())
+  let shown = options
+  if (searchable && q) {
+    const starts = []
+    const contains = []
+    for (const option of options) {
+      const label = normalize(option.label)
+      const value = normalize(option.value)
+      if (label.startsWith(q) || value.startsWith(q)) starts.push(option)
+      else if (label.includes(q) || value.includes(q)) contains.push(option)
+    }
+    shown = [...starts, ...contains]
+  }
   return <div ref={containerRef} className="relative">
     <button type="button" disabled={disabled} aria-haspopup="listbox" aria-expanded={open}
-      onClick={() => setOpen((current) => !current)} onKeyDown={(event) => { if (event.key === 'Escape') setOpen(false) }}
+      onClick={() => { setOpen((current) => !current); setQuery('') }} onKeyDown={(event) => { if (event.key === 'Escape') setOpen(false) }}
       className={`field-input flex items-center justify-between gap-3 text-start disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400 ${error ? 'border-red-300' : ''} ${open ? 'border-forest-600 ring-4 ring-forest-100' : ''}`}>
       <span className={`truncate ${valueLabel ? '' : 'text-slate-400'}`}>{valueLabel || placeholder}</span>
       <ChevronDown size={17} className={`shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
     </button>
-    {open && <ul role="listbox" className="motion-dropdown absolute inset-x-0 top-full z-20 mt-2 max-h-64 overflow-auto rounded-xl border bg-white p-1.5 shadow-[0_18px_50px_rgba(18,21,62,0.18)]">
-      {options.map((option) => {
+    {open && <div className="motion-dropdown absolute inset-x-0 top-full z-20 mt-2 rounded-xl border bg-white p-1.5 shadow-[0_18px_50px_rgba(18,21,62,0.18)]">
+      {searchable && <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape') setOpen(false) }} placeholder={placeholder}
+        className="mb-1.5 h-10 w-full rounded-lg border bg-white px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-forest-600" />}
+      <ul role="listbox" className="max-h-64 overflow-auto">
+      {shown.map((option) => {
         const selected = option.value === value
         return <li key={option.value}>
           <button type="button" role="option" aria-selected={selected} onClick={() => pick(option.value)}
@@ -230,7 +249,8 @@ function SelectField({ value, valueLabel, options, placeholder, disabled, error,
           </button>
         </li>
       })}
-    </ul>}
+      </ul>
+    </div>}
   </div>
 }
 
@@ -258,7 +278,15 @@ function FileField({ label, value, onChange, onInvalid, required, error, t, acce
   </Field>
 }
 
-const emptyForm = { area: '', role: '', name: '', mobile: '05', email: '', currentSalary: '', expectedSalary: '', cv: null, iqama: null, licenses: [], consent: false }
+// The stored value is always the English demonym so the database stays consistent.
+function buildNationalityOptions(lang) {
+  const locale = lang === 'tl' ? 'fil' : lang
+  return nationalities
+    .map((item) => ({ value: item.en, label: lang === 'ar' || lang === 'ur' ? item[lang] : item.en }))
+    .sort((a, b) => a.label.localeCompare(b.label, locale))
+}
+
+const emptyForm = { area: '', role: '', name: '', nationality: '', mobile: '05', email: '', currentSalary: '', expectedSalary: '', cv: null, iqama: null, licenses: [], consent: false }
 
 const staffRoleLabels = {
   admin: 'Admin',
@@ -521,6 +549,7 @@ function ApplicantProfile({ applicant, role, onUpdate }) {
     <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <ProfileItem label="Email" value={applicant.email} />
       <ProfileItem label="Mobile" value={applicant.mobile} />
+      <ProfileItem label="Nationality" value={applicant.nationality || '—'} />
       <ProfileItem label="Current salary" value={`${applicant.currentSalary || 0} SAR`} />
       <ProfileItem label="Expected salary" value={`${applicant.expectedSalary || 0} SAR`} />
     </div>
@@ -1019,6 +1048,8 @@ function PublicApplication() {
   const areaForRole = (role) => Object.entries(roles).find(([, positions]) => positions.includes(role))?.[0] || ''
   const selectedRoleIndex = availableRoles.indexOf(form.role)
   const selectedRoleLabel = selectedRoleIndex >= 0 ? displayRole(form.role, selectedRoleIndex) : form.role
+  const nationalityOptions = useMemo(() => buildNationalityOptions(lang), [lang])
+  const nationalityLabel = nationalityOptions.find((option) => option.value === form.nationality)?.label || form.nationality
 
   useEffect(() => {
     document.documentElement.lang = lang === 'tl' ? 'fil' : lang
@@ -1039,25 +1070,42 @@ function PublicApplication() {
     setErrors(next)
     if (!Object.keys(next).length) { setStep(2); window.scrollTo({ top: 0, behavior: 'smooth' }) }
   }
-  const submit = async (e) => {
-    e.preventDefault()
+  const detailErrors = () => {
     const next = {}
     const fullName = form.name.trim()
+    const nationality = form.nationality.trim()
     if (fullName.length < 3 || fullName.length > 200 || !fullNamePattern.test(fullName)) next.name = nameValidationMessages[lang]
+    if (nationality.length < 2 || nationality.length > 100 || !/\p{L}/u.test(nationality)) next.nationality = t.errors.nationality
     if (!saudiMobilePattern.test(form.mobile)) next.mobile = mobileValidationMessages[lang]
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) next.email = t.errors.email
     if (!salaryPattern.test(form.currentSalary) || Number(form.currentSalary) < 0) next.currentSalary = t.errors.currentSalary
     if (!salaryPattern.test(form.expectedSalary) || Number(form.expectedSalary) <= 0) next.expectedSalary = t.errors.expectedSalary
+    return next
+  }
+  const validateDetails = () => {
+    const next = detailErrors()
+    setErrors(next)
+    if (!Object.keys(next).length) { setStep(3); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  }
+  const submit = async (e) => {
+    e.preventDefault()
+    const next = detailErrors()
     if (!form.cv) next.cv = t.errors.cv
     if (!form.iqama) next.iqama = t.errors.iqama
     if (!form.consent) next.consent = t.errors.consent
     setErrors(next)
-    if (Object.keys(next).length) return
+    if (Object.keys(next).length) {
+      if (next.name || next.nationality || next.mobile || next.email || next.currentSalary || next.expectedSalary) { setStep(2); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+      return
+    }
 
+    const fullName = form.name.trim()
+    const nationality = form.nationality.trim()
     const payload = new FormData()
     payload.append('area', form.area)
     payload.append('role', form.role)
     payload.append('name', fullName)
+    payload.append('nationality', nationality)
     payload.append('mobile', form.mobile)
     payload.append('email', form.email.trim())
     payload.append('currentSalary', form.currentSalary)
@@ -1160,14 +1208,25 @@ function PublicApplication() {
               <div className="rounded-2xl bg-forest-50 p-4"><div className="flex items-center gap-2 text-sm font-bold text-forest-900"><BriefcaseBusiness size={17} />{t.bring}</div><ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs leading-5 text-slate-600">{t.bringItems.map((item) => <li key={item} className="flex gap-2"><Check size={14} className="mt-0.5 shrink-0 text-forest-600" />{item}</li>)}</ul></div>
             </div>
             <button type="button" onClick={validateStep} className="mt-7 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-forest-800 px-5 text-sm font-bold text-white shadow-sm transition hover:bg-forest-900 focus:outline-none focus:ring-4 focus:ring-forest-100">{t.continue}{rtl ? <ArrowLeft size={17} /> : <ArrowRight size={17} />}</button>
-          </div> : <div className="motion-step">
+          </div> : step === 2 ? <div className="motion-step">
             <div className="mb-7 flex items-start justify-between gap-4"><div><h2 className="text-2xl font-bold tracking-[-0.025em] text-slate-900">{t.step2}</h2><p className="mt-1 text-sm text-slate-500">{t[form.area]} · {selectedRoleLabel}</p></div><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-forest-50 text-forest-700"><UserRound size={19} /></span></div>
             <div className="grid gap-5 sm:grid-cols-2">
               <Field label={t.name} required error={errors.name}><input className="field-input" value={form.name} onChange={(e) => update('name', sanitizeFullName(e.target.value))} placeholder={t.namePh} autoComplete="name" maxLength={200} /></Field>
               <Field label={t.mobile} required error={errors.mobile}><input className="field-input" dir="ltr" value={form.mobile} onChange={(e) => update('mobile', sanitizeSaudiMobile(e.target.value))} placeholder="05XXXXXXXX" inputMode="numeric" autoComplete="tel" maxLength={10} /></Field>
-              <div className="sm:col-span-2"><Field label={t.email} required error={errors.email}><div className="relative"><Mail size={17} className="absolute start-4 top-1/2 -translate-y-1/2 text-slate-400" /><input className="field-input ps-11" dir="ltr" value={form.email} onChange={(e) => update('email', e.target.value)} placeholder={t.emailPh} inputMode="email" autoComplete="email" /></div></Field></div>
+              <Field label={t.nationality} required error={errors.nationality}><SelectField searchable value={form.nationality} valueLabel={nationalityLabel} placeholder={t.nationality} error={errors.nationality} options={nationalityOptions} onChange={(value) => update('nationality', value)} /></Field>
+              <Field label={t.email} required error={errors.email}><div className="relative"><Mail size={17} className="absolute start-4 top-1/2 -translate-y-1/2 text-slate-400" /><input className="field-input ps-11" dir="ltr" value={form.email} onChange={(e) => update('email', e.target.value)} placeholder={t.emailPh} inputMode="email" autoComplete="email" /></div></Field>
               <Field label={t.currentSalary} required error={errors.currentSalary}><div className="relative"><input className="field-input pe-14" dir={t.dir} value={form.currentSalary} onChange={(e) => update('currentSalary', sanitizeSalary(e.target.value))} placeholder={t.salaryPh} inputMode="decimal" autoComplete="off" /><span className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">SAR</span></div></Field>
               <Field label={t.expectedSalary} required error={errors.expectedSalary}><div className="relative"><input className="field-input pe-14" dir={t.dir} value={form.expectedSalary} onChange={(e) => update('expectedSalary', sanitizeSalary(e.target.value))} placeholder={t.salaryPh} inputMode="decimal" autoComplete="off" /><span className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">SAR</span></div></Field>
+            </div>
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+              <button type="button" onClick={validateDetails} className="order-1 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-forest-800 px-5 text-sm font-bold text-white shadow-sm transition hover:bg-forest-900 focus:outline-none focus:ring-4 focus:ring-forest-100 sm:order-2 sm:flex-1">{t.continue}{rtl ? <ArrowLeft size={17} /> : <ArrowRight size={17} />}</button>
+              <button type="button" onClick={() => { setStep(1); setErrors({}) }} className="order-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl border bg-white px-5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 sm:order-1 sm:w-36">
+                {rtl ? <ArrowRight size={17} className="shrink-0" /> : <ArrowLeft size={17} className="shrink-0" />}{t.back}
+              </button>
+            </div>
+          </div> : <div className="motion-step">
+            <div className="mb-7 flex items-start justify-between gap-4"><div><h2 className="text-2xl font-bold tracking-[-0.025em] text-slate-900">{t.step3}</h2><p className="mt-1 text-sm text-slate-500">{t[form.area]} · {selectedRoleLabel}</p></div><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-forest-50 text-forest-700"><Paperclip size={19} /></span></div>
+            <div className="grid gap-5 sm:grid-cols-2">
               <FileField label={t.cv} value={form.cv} onChange={(v) => update('cv', v)} onInvalid={(reason) => rejectFile('cv', reason)} required error={errors.cv} t={t} accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp,.heic,.heif" />
               <FileField label={t.iqama} value={form.iqama} onChange={(v) => update('iqama', v)} onInvalid={(reason) => rejectFile('iqama', reason)} required error={errors.iqama} t={t} />
               <div className="sm:col-span-2"><FileField label={`${t.licenses} · ${t.optional}`} value={form.licenses} onChange={(v) => update('licenses', v)} onInvalid={(reason) => rejectFile('licenses', reason)} error={errors.licenses} t={t} multiple /></div>
@@ -1178,7 +1237,7 @@ function PublicApplication() {
               <button type="submit" disabled={isSubmitting} className="order-1 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-forest-800 px-5 text-sm font-bold text-white transition hover:bg-forest-900 focus:outline-none focus:ring-4 focus:ring-forest-100 disabled:cursor-wait disabled:opacity-70 sm:order-2 sm:flex-1">
                 <Paperclip size={16} className="shrink-0" />{isSubmitting ? t.submitting : t.submit}
               </button>
-              <button type="button" disabled={isSubmitting} onClick={() => { setStep(1); setErrors({}) }} className="order-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl border bg-white px-5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:order-1 sm:w-36">
+              <button type="button" disabled={isSubmitting} onClick={() => { setStep(2); setErrors({}) }} className="order-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl border bg-white px-5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:order-1 sm:w-36">
                 {rtl ? <ArrowRight size={17} className="shrink-0" /> : <ArrowLeft size={17} className="shrink-0" />}{t.back}
               </button>
             </div>

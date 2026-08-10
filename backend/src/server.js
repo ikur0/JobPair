@@ -440,6 +440,7 @@ function applicantSelect() {
       OpportunityArea AS area,
       Position AS position,
       FullName AS name,
+      Nationality AS nationality,
       Mobile AS mobile,
       Email AS email,
       CurrentSalary AS currentSalary,
@@ -906,6 +907,7 @@ app.post(
         .input('area', sql.NVarChar(50), data.area)
         .input('position', sql.NVarChar(200), data.role)
         .input('fullName', sql.NVarChar(200), data.fullName)
+        .input('nationality', sql.NVarChar(100), data.nationality)
         .input('mobile', sql.NVarChar(30), data.mobile)
         .input('email', sql.NVarChar(320), data.email)
         .input('currentSalary', sql.Decimal(12, 2), data.currentSalary)
@@ -913,9 +915,9 @@ app.post(
         .input('language', sql.NVarChar(10), data.language)
         .query(`
           INSERT INTO dbo.Applicants
-            (Id, ApplicationReference, OpportunityArea, Position, FullName, Mobile, Email, CurrentSalary, ExpectedSalary, PreferredLanguage, ConsentGiven)
+            (Id, ApplicationReference, OpportunityArea, Position, FullName, Nationality, Mobile, Email, CurrentSalary, ExpectedSalary, PreferredLanguage, ConsentGiven)
           VALUES
-            (@id, @reference, @area, @position, @fullName, @mobile, @email, @currentSalary, @expectedSalary, @language, 1)
+            (@id, @reference, @area, @position, @fullName, @nationality, @mobile, @email, @currentSalary, @expectedSalary, @language, 1)
         `)
 
       for (const [documentType, values] of Object.entries(req.files || {})) {
